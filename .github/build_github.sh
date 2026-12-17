@@ -39,6 +39,21 @@ mv ./tmp/SideStoreSupport.framework Payload/LiveContainer.app/Frameworks
 /usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:Key string LCOpenSideStore" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
 /usr/libexec/PlistBuddy -c "Add :PreferenceSpecifiers:3:DefaultValue bool false" ./Payload/LiveContainer.app/Settings.bundle/Root.plist
 
+# SideStore fija (0.7.0-20261017.511+ee3cc16a, la que funciona bien).
+# La copia está en .github/sidestore, ya procesada igual que hace este script con la nightly
+# (dylibify, firma, intents y widget), sacada del LiveContainer+SideStore.ipa del 5-11-2026.
+# Solo si la variable del repo SIDESTORE_USE_NIGHTLY vale 1 se descarga la nightly de LiveContainer/SideStore.
+SIDESTORE_PINNED_ZIP=./.github/sidestore/SideStore-ee3cc16a-LiveContainer.zip
+if [ "$SIDESTORE_USE_NIGHTLY" != "1" ]; then
+    echo "SideStore: usando la copia fija ee3cc16a"
+    (cd ./.github/sidestore && shasum -a 256 -c SideStore-ee3cc16a-LiveContainer.zip.sha256) || { echo "SideStore: la copia fija está dañada (SHA-256 distinto)"; exit 1; }
+    unzip -q -o "$SIDESTORE_PINNED_ZIP" -d ./Payload/LiveContainer.app || { echo "SideStore: no se pudo descomprimir la copia fija"; exit 1; }
+    [ -f ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore ] || { echo "SideStore: falta el ejecutable en la copia fija"; exit 1; }
+    [ -f ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension ] || { echo "SideStore: falta el widget en la copia fija"; exit 1; }
+    cp ./.github/sidelc/LCAppInfo.plist ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/
+else
+echo "SideStore: descargando la nightly de LiveContainer/SideStore (SIDESTORE_USE_NIGHTLY=1)"
+
 # download SideStore
 cd tmp
 wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa
@@ -65,6 +80,7 @@ mv ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/PlugIns/AltWidg
 /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier com.kdt.livecontainer.LiveWidget"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
 /usr/libexec/PlistBuddy -c "Set :CFBundleExecutable LiveWidgetExtension"  ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Info.plist
 mv ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/AltWidgetExtension ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension
+fi
 
 # OmniStation (optional): bundled the same way as SideStore when a source is configured
 # - OMNISTATION_IPA_URL: direct download link to the .ipa, or

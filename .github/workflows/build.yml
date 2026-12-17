@@ -77,6 +77,7 @@ jobs:
           OMNISTATION_REPO: ${{ vars.OMNISTATION_REPO || 'iOSbalance97/OmniStationDock' }}
           OMNISTATION_TAG: ${{ vars.OMNISTATION_TAG }}
           OMNISTATION_TOKEN: ${{ secrets.OMNISTATION_TOKEN }}
+          SIDESTORE_USE_NIGHTLY: ${{ vars.SIDESTORE_USE_NIGHTLY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sh .github/build_github.sh
