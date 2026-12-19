@@ -80,6 +80,8 @@ jobs:
           SIDESTORE_USE_NIGHTLY: ${{ vars.SIDESTORE_USE_NIGHTLY }}
           # rama luxstore: usa siempre el núcleo compilado desde LuxStoreCore (release luxstore-core)
           SIDESTORE_FROM_CORE: '1'
+          # rama luxstore: genera también LuxStore-Prueba.ipa, que se instala al lado sin compartir nada
+          LUXSTORE_VARIANT: '1'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sh .github/build_github.sh
@@ -95,6 +97,13 @@ jobs:
         with:
           name: ${{ env.scheme }}+SideStore.ipa
           path: ${{ env.scheme }}+SideStore.ipa
+
+      - name: Upload LuxStore-Prueba
+        uses: actions/upload-artifact@v7
+        with:
+          name: LuxStore-Prueba.ipa
+          path: LuxStore-Prueba.ipa
+          if-no-files-found: ignore
 
   release__nightly:
     name: Nightly Release
@@ -118,6 +127,11 @@ jobs:
         uses: actions/download-artifact@v8
         with:
           name: ${{ needs.build.outputs.artifact2 }}
+      - name: Download LuxStore-Prueba
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: LuxStore-Prueba.ipa
       - name: Nightly Release
         # gh release upload --clobber always replaces the files, also when the commit didn't change
         # (e.g. a rebuild to bundle a newer OmniStation)
@@ -145,6 +159,9 @@ jobs:
             cp "${{ needs.build.outputs.artifact2 }}" LuxStore.ipa
             cp "${{ needs.build.outputs.artifact }}" LuxStore-sin-SideStore.ipa
             gh release upload "$TAG" LuxStore.ipa LuxStore-sin-SideStore.ipa --repo "$REPO" --clobber
+            if [ -f LuxStore-Prueba.ipa ]; then
+              gh release upload "$TAG" LuxStore-Prueba.ipa --repo "$REPO" --clobber
+            fi
             gh release delete-asset "$TAG" "${{ needs.build.outputs.artifact2 }}" --repo "$REPO" -y || true
             gh release delete-asset "$TAG" "${{ needs.build.outputs.artifact }}" --repo "$REPO" -y || true
           fi

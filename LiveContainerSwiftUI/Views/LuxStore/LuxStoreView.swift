@@ -139,7 +139,17 @@ struct LuxStoreView: View {
         )
     }
 
+    @ViewBuilder
     private var actions: some View {
+        if LuxStoreStatus.isTestVariant {
+            // en la variante de prueba no se abre SideStore desde aquí: no debe iniciar sesión
+            LuxStoreTestVariantBanner()
+        } else {
+            renewButton
+        }
+    }
+
+    private var renewButton: some View {
         Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             LCUtils.openSideStore()

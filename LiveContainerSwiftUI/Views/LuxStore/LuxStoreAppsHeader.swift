@@ -17,6 +17,9 @@ struct LuxStoreAppsHeader: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
+            if LuxStoreStatus.isTestVariant {
+                LuxStoreTestVariantBanner()
+            }
             statusCard
             if !data.activeApps.isEmpty || !data.inactiveApps.isEmpty {
                 sectionTitle("Apps de SideStore", count: data.activeApps.count)
@@ -266,5 +269,30 @@ struct LuxStoreAppsHeader: View {
         formatter.locale = Locale(identifier: "es_ES")
         formatter.unitsStyle = .full
         return formatter.localizedString(for: date, relativeTo: Date())
+    }
+}
+
+/// Aviso fijo de la variante de prueba.
+struct LuxStoreTestVariantBanner: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "exclamationmark.shield.fill")
+                .font(.system(size: 18, weight: .semibold))
+                .foregroundColor(LuxStoreTheme.red)
+            Text(LuxStoreStatus.testVariantWarning)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(LuxStoreTheme.red.opacity(0.12))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(LuxStoreTheme.red.opacity(0.5), lineWidth: 1)
+        )
     }
 }

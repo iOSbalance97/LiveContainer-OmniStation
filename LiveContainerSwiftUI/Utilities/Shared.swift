@@ -94,7 +94,9 @@ class SharedModel: ObservableObject {
     public static let keychainAccessGroupCount = 128
     
     func updateMultiLCStatus() {
-        if LCUtils.appUrlScheme()?.lowercased() != "livecontainer" {
+        // LuxStore: la variante de prueba usa el esquema "luxstore" y también es principal
+        let scheme = LCUtils.appUrlScheme()?.lowercased()
+        if scheme != "livecontainer" && scheme != "luxstore" {
             multiLCStatus = 2
         } else {
             multiLCStatus = 0

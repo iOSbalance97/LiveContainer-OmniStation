@@ -66,12 +66,22 @@ static id SSSceneObserver;
 
 @implementation NSBundle(SideStoreHooks)
 
-+ (NSString*)hook_appbundleIdentifier {
+// LuxStore: en la variante de prueba (LuxStoreBaseBundleID en Info.plist) SideStore debe ver como suya
+// la variante, nunca el LiveContainer instalado al lado
+static NSString* LCSideStoreHostBundleIdentifier(void) {
+    NSString* base = [NSUserDefaults.lcMainBundle objectForInfoDictionaryKey:@"LuxStoreBaseBundleID"];
+    if([base isKindOfClass:NSString.class] && base.length > 0) {
+        return base;
+    }
     return @"com.kdt.livecontainer";
 }
 
++ (NSString*)hook_appbundleIdentifier {
+    return LCSideStoreHostBundleIdentifier();
+}
+
 + (NSString*)hook_storeAppBundleIdentifier {
-    return @"com.kdt.livecontainer";
+    return LCSideStoreHostBundleIdentifier();
 }
 
 - (NSString*)hook_altstoreAppGroup {

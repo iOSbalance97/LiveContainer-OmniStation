@@ -31,6 +31,12 @@ struct LuxStoreCheck: Identifiable {
 }
 
 final class LuxStoreStatus: ObservableObject {
+    /// Variante de prueba instalada al lado del LiveContainer bueno (LuxStore-Prueba.ipa).
+    static var isTestVariant: Bool {
+        return (Bundle.main.object(forInfoDictionaryKey: "LuxStoreVariant") as? Bool) ?? false
+    }
+    static let testVariantWarning = "Versión de prueba: no inicies sesión en su SideStore. Con tu mismo Apple ID crearía otro certificado y dejarían de funcionar las apps de tu instalación buena."
+
     static let sideStoreBundleId = "com.SideStore.SideStore"
     static let emProxyKey = "enableEMPforWireguard"
     static let vpnKindKey = "LuxStoreVPNKind"

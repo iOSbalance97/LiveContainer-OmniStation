@@ -161,3 +161,34 @@ ldid -S.github/sidelc/LiveWidgetExtension_adhoc.xml ./Payload/LiveContainer.app/
 
 # package
 zip -r "$scheme+SideStore.ipa" "Payload" -x "._*" -x ".DS_Store" -x "__MACOSX"
+# LuxStore: variante de prueba (LuxStore-Prueba.ipa) para instalar AL LADO del LiveContainer bueno.
+# Identificador, llavero, grupo de apps y enlaces propios: no comparte nada con la instalación buena.
+if [ "$LUXSTORE_VARIANT" = "1" ]; then (
+    echo "LuxStore: preparando la variante de prueba"
+    rm -rf variant && mkdir variant && cp -R Payload variant/Payload
+    VAPP=variant/Payload/LiveContainer.app
+    python3 -I .github/luxstore_variant.py plists "$VAPP" || exit 1
+    # permisos de cada ejecutable (app y extensiones) con llavero y grupo propios
+    for BIN in "$VAPP/LiveContainer" $(ls -d "$VAPP"/PlugIns/*.appex 2>/dev/null); do
+        if [ -d "$BIN" ]; then
+            EXEC=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$BIN/Info.plist")
+            BIN="$BIN/$EXEC"
+        fi
+        ldid -e "$BIN" > variant/ent.xml 2>/dev/null || true
+        if [ "$BIN" = "$VAPP/LiveContainer" ] && ! grep -q "application-groups" variant/ent.xml; then
+            # sin permisos legibles en el ejecutable principal no se puede garantizar el aislamiento
+            echo "LuxStore: no se pudieron leer los permisos de la app; no se genera la variante de prueba"
+            rm -rf variant
+            exit 1
+        fi
+        if [ -s variant/ent.xml ]; then
+            python3 -I .github/luxstore_variant.py entitlements variant/ent.xml || exit 1
+            ldid -Svariant/ent.xml "$BIN" || { echo "LuxStore: no se pudo firmar $BIN"; exit 1; }
+            echo "LuxStore variante: permisos reetiquetados en $BIN"
+        fi
+    done
+    rm -f variant/ent.xml
+    (cd variant && zip -qr ../LuxStore-Prueba.ipa Payload -x "._*" -x ".DS_Store" -x "__MACOSX") || exit 1
+    ls -la LuxStore-Prueba.ipa
+) || { echo "LuxStore: variante de prueba NO generada"; rm -f LuxStore-Prueba.ipa; }
+fi
