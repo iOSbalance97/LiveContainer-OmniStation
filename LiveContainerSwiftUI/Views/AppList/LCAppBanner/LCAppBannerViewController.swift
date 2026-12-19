@@ -277,9 +277,19 @@ final class LCAppBannerViewController: UIViewController, UIContextMenuInteractio
             delegate.removeApp(app: configuration.model)
 
             if shouldRemoveAppFolders {
+                // LuxStore: borra cada contenedor donde esté de verdad (también los compartidos),
+                // sigue con los demás aunque uno ya no exista, y nunca toca una carpeta externa
+                // que el usuario vinculó (esa carpeta es suya).
                 for container in containers {
                     let dataUUID = container.folderName
-                    try fileManager.removeItem(at: LCPath.dataPath.appendingPathComponent(dataUUID))
+                    if container.storageBookMark == nil {
+                        let containerURL = container.isShared
+                            ? LCPath.lcGroupDataPath.appendingPathComponent(dataUUID)
+                            : LCPath.dataPath.appendingPathComponent(dataUUID)
+                        if fileManager.fileExists(atPath: containerURL.path) {
+                            try fileManager.removeItem(at: containerURL)
+                        }
+                    }
                     LCUtils.removeAppKeychain(dataUUID: dataUUID)
                     DataManager.shared.model.appDataFolderNames.removeAll { $0 == dataUUID }
                 }

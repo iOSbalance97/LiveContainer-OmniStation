@@ -1,0 +1,238 @@
+//
+//  LuxStoreStatus.swift
+//  LiveContainerSwiftUI
+//
+//  LuxStore, fase 1: comprueba sola cada pieza (firma, VPN, emparejamiento, EMProxy)
+//  y arregla lo que puede sin que el usuario entre en los ajustes avanzados de SideStore.
+//
+
+import Foundation
+import SwiftUI
+
+enum LuxStoreCheckState {
+    case ok
+    case attention
+    case problem
+}
+
+enum LuxStoreVPNKind: String {
+    case wireGuard = "wireguard"
+    case localDevVPN = "localdevvpn"
+}
+
+struct LuxStoreCheck: Identifiable {
+    let id: String
+    let icon: String
+    let title: String
+    let detail: String
+    let state: LuxStoreCheckState
+}
+
+final class LuxStoreStatus: ObservableObject {
+    static let sideStoreBundleId = "com.SideStore.SideStore"
+    static let emProxyKey = "enableEMPforWireguard"
+    static let vpnKindKey = "LuxStoreVPNKind"
+
+    @Published var expirationDate: Date? = nil
+    @Published var hasVPNInterface = false
+    @Published var hasPairingFile = false
+    @Published var emProxyEnabled = false
+    @Published var vpnKind: LuxStoreVPNKind? = nil
+    @Published var lastCheck: Date? = nil
+
+    // MARK: - Datos derivados
+
+    var secondsLeft: TimeInterval {
+        guard let expirationDate else { return 0 }
+        return max(0, expirationDate.timeIntervalSinceNow)
+    }
+
+    var daysLeft: Int {
+        return Int(secondsLeft / 86400)
+    }
+
+    /// Fracción del anillo: 7 días = anillo lleno.
+    var ringFraction: Double {
+        guard expirationDate != nil else { return 0 }
+        return min(1, max(0, secondsLeft / (7 * 86400)))
+    }
+
+    var signatureState: LuxStoreCheckState {
+        guard expirationDate != nil else { return .attention }
+        if secondsLeft <= 0 { return .problem }
+        if secondsLeft < 3 * 86400 { return .attention }
+        return .ok
+    }
+
+    var connectionState: LuxStoreCheckState {
+        if !hasVPNInterface { return .attention }
+        if vpnKind == .wireGuard && !emProxyEnabled { return .problem }
+        return .ok
+    }
+
+    var overallState: LuxStoreCheckState {
+        let states = [signatureState, connectionState, hasPairingFile ? .ok : LuxStoreCheckState.problem]
+        if states.contains(.problem) { return .problem }
+        if states.contains(.attention) { return .attention }
+        return .ok
+    }
+
+    var headline: String {
+        if signatureState == .problem { return "La firma ha caducado" }
+        if !hasPairingFile { return "Falta el archivo de emparejamiento" }
+        if vpnKind == .wireGuard && !emProxyEnabled { return "Falta activar el servidor de WireGuard" }
+        if signatureState == .attention && expirationDate != nil { return "Renueva pronto" }
+        if !hasVPNInterface { return "Conecta la VPN para renovar" }
+        if expirationDate == nil { return "No se pudo leer la caducidad" }
+        return "Todo en orden"
+    }
+
+    var remainingText: String {
+        guard expirationDate != nil else { return "—" }
+        if secondsLeft <= 0 { return "0" }
+        if daysLeft >= 1 { return "\(daysLeft)" }
+        return "\(max(1, Int(secondsLeft / 3600)))"
+    }
+
+    var remainingUnit: String {
+        guard expirationDate != nil, secondsLeft > 0 else { return "días" }
+        if daysLeft >= 1 { return daysLeft == 1 ? "día" : "días" }
+        let hours = max(1, Int(secondsLeft / 3600))
+        return hours == 1 ? "hora" : "horas"
+    }
+
+    var checks: [LuxStoreCheck] {
+        var list: [LuxStoreCheck] = []
+
+        let signatureDetail: String
+        if let expirationDate {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "es_ES")
+            formatter.dateFormat = "EEEE d 'de' MMMM, HH:mm"
+            signatureDetail = secondsLeft > 0 ? "Caduca el \(formatter.string(from: expirationDate))" : "Hay que renovar ya"
+        } else {
+            signatureDetail = "No se encontró el perfil de firma"
+        }
+        list.append(LuxStoreCheck(id: "firma", icon: "checkmark.seal.fill", title: "Firma", detail: signatureDetail, state: signatureState))
+
+        let vpnDetail: String
+        if hasVPNInterface {
+            vpnDetail = vpnKind == nil ? "Conectada" : "Conectada (\(vpnKind == .wireGuard ? "WireGuard" : "LocalDevVPN"))"
+        } else {
+            vpnDetail = "Desconectada: solo hace falta al renovar o instalar"
+        }
+        list.append(LuxStoreCheck(id: "vpn", icon: "lock.shield.fill", title: "VPN", detail: vpnDetail, state: hasVPNInterface ? .ok : .attention))
+
+        if vpnKind == .wireGuard {
+            list.append(LuxStoreCheck(id: "emproxy", icon: "bolt.horizontal.circle.fill", title: "Servidor para WireGuard",
+                                      detail: emProxyEnabled ? "Activado" : "Apagado: sin él falla el registro del dispositivo",
+                                      state: emProxyEnabled ? .ok : .problem))
+        }
+
+        list.append(LuxStoreCheck(id: "emparejamiento", icon: "link.circle.fill", title: "Emparejamiento",
+                                  detail: hasPairingFile ? "Archivo de este iPhone guardado" : "Importa el archivo de emparejamiento en SideStore",
+                                  state: hasPairingFile ? .ok : .problem))
+        return list
+    }
+
+    // MARK: - Comprobaciones
+
+    func refresh() {
+        expirationDate = LuxStoreStatus.readProvisionExpiration()
+        hasVPNInterface = LuxStoreStatus.vpnInterfacePresent()
+        hasPairingFile = LuxStoreStatus.pairingFilePresent()
+        emProxyEnabled = LuxStoreStatus.sideStoreDefaults()?.bool(forKey: LuxStoreStatus.emProxyKey) ?? false
+        if let raw = UserDefaults.standard.string(forKey: LuxStoreStatus.vpnKindKey) {
+            vpnKind = LuxStoreVPNKind(rawValue: raw)
+        } else {
+            vpnKind = nil
+        }
+        lastCheck = Date()
+        autoFix()
+    }
+
+    /// Arreglos automáticos: con WireGuard, SideStore necesita EMProxy encendido (viene apagado de fábrica);
+    /// con LocalDevVPN, se deja apagado.
+    func autoFix() {
+        guard let vpnKind else { return }
+        let wanted = vpnKind == .wireGuard
+        if emProxyEnabled != wanted {
+            setEMProxy(wanted)
+        }
+    }
+
+    func chooseVPN(_ kind: LuxStoreVPNKind) {
+        UserDefaults.standard.set(kind.rawValue, forKey: LuxStoreStatus.vpnKindKey)
+        vpnKind = kind
+        autoFix()
+    }
+
+    func setEMProxy(_ enabled: Bool) {
+        guard let defaults = LuxStoreStatus.sideStoreDefaults() else { return }
+        defaults.set(enabled, forKey: LuxStoreStatus.emProxyKey)
+        defaults.synchronize()
+        emProxyEnabled = defaults.bool(forKey: LuxStoreStatus.emProxyKey)
+    }
+
+    // MARK: - Lectura del sistema
+
+    /// Ajustes de la SideStore integrada (su contenedor está en Documents/SideStore).
+    static func sideStoreDefaults() -> UserDefaults? {
+        let container = LCPath.docPath.appendingPathComponent("SideStore")
+        let prefs = container.appendingPathComponent("Library/Preferences")
+        if !FileManager.default.fileExists(atPath: prefs.path) {
+            try? FileManager.default.createDirectory(at: prefs, withIntermediateDirectories: true)
+        }
+        let defaults: UserDefaults? = UserDefaults()._init(withSuiteName: sideStoreBundleId, container: container)
+        return defaults
+    }
+
+    /// Fecha de caducidad del perfil con el que está firmado LuxStore (LiveContainer).
+    static func readProvisionExpiration() -> Date? {
+        guard let url = Bundle.main.url(forResource: "embedded", withExtension: "mobileprovision"),
+              let data = try? Data(contentsOf: url),
+              let start = data.range(of: Data("<?xml".utf8)),
+              let end = data.range(of: Data("</plist>".utf8)),
+              start.lowerBound < end.upperBound else {
+            return nil
+        }
+        let plistData = data.subdata(in: start.lowerBound..<end.upperBound)
+        guard let plist = try? PropertyListSerialization.propertyList(from: plistData, options: [], format: nil) as? [String: Any] else {
+            return nil
+        }
+        return plist["ExpirationDate"] as? Date
+    }
+
+    /// Hay una VPN de usuario (WireGuard o LocalDevVPN) si existe una interfaz utun con dirección IPv4.
+    static func vpnInterfacePresent() -> Bool {
+        var found = false
+        var ifaddr: UnsafeMutablePointer<ifaddrs>? = nil
+        guard getifaddrs(&ifaddr) == 0 else { return false }
+        defer { freeifaddrs(ifaddr) }
+        var pointer = ifaddr
+        while let current = pointer {
+            let name = String(cString: current.pointee.ifa_name)
+            let flags = Int32(bitPattern: current.pointee.ifa_flags)
+            if name.hasPrefix("utun"), (flags & IFF_UP) != 0,
+               let address = current.pointee.ifa_addr,
+               address.pointee.sa_family == UInt8(AF_INET) {
+                found = true
+                break
+            }
+            pointer = current.pointee.ifa_next
+        }
+        return found
+    }
+
+    /// La SideStore integrada guarda el archivo de emparejamiento en su carpeta Documents.
+    static func pairingFilePresent() -> Bool {
+        let documents = LCPath.docPath.appendingPathComponent("SideStore/Documents")
+        guard let items = try? FileManager.default.contentsOfDirectory(atPath: documents.path) else {
+            return false
+        }
+        return items.contains { item in
+            let lower = item.lowercased()
+            return lower.hasSuffix(".mobiledevicepairing") || (lower.contains("pairing") && lower.hasSuffix(".plist"))
+        }
+    }
+}

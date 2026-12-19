@@ -478,7 +478,8 @@ struct LCAppSettingsView: View {
     }
 
     func createFolder() async {
-        let newName = NSUUID().uuidString
+        // LuxStore: la carpeta se llama como la app, no con un UUID
+        let newName = LCFolderNaming.folderName(forAppName: appInfo.displayName(), isShared: model.uiIsShared)
         guard let displayName = await renameFolderInput.open(initVal: newName), displayName != "" else {
             return
         }

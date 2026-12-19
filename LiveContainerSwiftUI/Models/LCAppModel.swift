@@ -216,7 +216,8 @@ class LCAppModel: ObservableObject, Hashable {
         }
         
         if uiContainers.isEmpty {
-            let newName = NSUUID().uuidString
+            // LuxStore: la carpeta se llama como la app, no con un UUID
+            let newName = LCFolderNaming.folderName(forAppName: appInfo.displayName(), isShared: uiIsShared)
             let newContainer = LCContainer(folderName: newName, name: newName, isShared: uiIsShared)
             uiContainers.append(newContainer)
             if uiSelectedContainer == nil {

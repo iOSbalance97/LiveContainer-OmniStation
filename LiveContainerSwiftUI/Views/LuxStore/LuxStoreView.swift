@@ -1,0 +1,257 @@
+//
+//  LuxStoreView.swift
+//  LiveContainerSwiftUI
+//
+//  LuxStore, fase 1: pantalla principal. Negro, plata y azul (azul = renovación en perfecto estado).
+//
+
+import SwiftUI
+
+enum LuxStoreTheme {
+    static let black = Color(red: 0.02, green: 0.02, blue: 0.03)
+    static let card = Color(red: 0.08, green: 0.08, blue: 0.10)
+    static let cardBorder = Color(red: 0.78, green: 0.80, blue: 0.84).opacity(0.18)
+    static let silver = Color(red: 0.78, green: 0.80, blue: 0.84)
+    static let silverDim = Color(red: 0.55, green: 0.57, blue: 0.61)
+    static let blue = Color(red: 0.18, green: 0.48, blue: 1.0)
+    static let red = Color(red: 0.95, green: 0.33, blue: 0.33)
+
+    static func color(for state: LuxStoreCheckState) -> Color {
+        switch state {
+        case .ok: return blue
+        case .attention: return silver
+        case .problem: return red
+        }
+    }
+
+    static let silverGradient = LinearGradient(
+        colors: [Color.white, silver, silverDim],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+}
+
+struct LuxStoreView: View {
+    @StateObject private var status = LuxStoreStatus()
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                LuxStoreTheme.black.ignoresSafeArea()
+                ScrollView {
+                    VStack(spacing: 22) {
+                        header
+                        ring
+                        actions
+                        vpnChooser
+                        checksCard
+                        footer
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 8)
+                    .padding(.bottom, 32)
+                }
+            }
+            .navigationBarHidden(true)
+        }
+        .navigationViewStyle(.stack)
+        .onAppear {
+            status.refresh()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                status.refresh()
+            }
+        }
+    }
+
+    // MARK: - Partes
+
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("LuxStore")
+                .font(.system(size: 34, weight: .semibold, design: .default))
+                .foregroundStyle(LuxStoreTheme.silverGradient)
+            Spacer()
+            Button {
+                withAnimation(.easeInOut(duration: 0.3)) {
+                    status.refresh()
+                }
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(LuxStoreTheme.silver)
+                    .frame(width: 40, height: 40)
+                    .background(Circle().fill(LuxStoreTheme.card))
+                    .overlay(Circle().stroke(LuxStoreTheme.cardBorder, lineWidth: 1))
+            }
+            .accessibilityLabel("Volver a comprobar")
+        }
+        .padding(.top, 12)
+    }
+
+    private var ring: some View {
+        let accent = LuxStoreTheme.color(for: status.signatureState)
+        return VStack(spacing: 18) {
+            ZStack {
+                Circle()
+                    .stroke(LuxStoreTheme.silver.opacity(0.10), lineWidth: 16)
+                Circle()
+                    .trim(from: 0, to: status.ringFraction)
+                    .stroke(
+                        AngularGradient(colors: [accent.opacity(0.55), accent], center: .center),
+                        style: StrokeStyle(lineWidth: 16, lineCap: .round)
+                    )
+                    .rotationEffect(.degrees(-90))
+                    .shadow(color: accent.opacity(0.45), radius: 10)
+                    .animation(.easeInOut(duration: 0.8), value: status.ringFraction)
+                VStack(spacing: 2) {
+                    Text(status.remainingText)
+                        .font(.system(size: 64, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white)
+                    Text(status.remainingUnit)
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundColor(LuxStoreTheme.silverDim)
+                }
+            }
+            .frame(width: 220, height: 220)
+
+            HStack(spacing: 8) {
+                Circle()
+                    .fill(LuxStoreTheme.color(for: status.overallState))
+                    .frame(width: 8, height: 8)
+                Text(status.headline)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundColor(.white)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 26)
+        .background(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .fill(LuxStoreTheme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 28, style: .continuous)
+                .stroke(LuxStoreTheme.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private var actions: some View {
+        Button {
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            LCUtils.openSideStore()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                Text("Renovar ahora")
+            }
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundColor(.white)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 16)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(LuxStoreTheme.blue)
+            )
+            .shadow(color: LuxStoreTheme.blue.opacity(0.35), radius: 12, y: 4)
+        }
+    }
+
+    private var vpnChooser: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("¿Qué VPN usas?")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(LuxStoreTheme.silverDim)
+                .textCase(.uppercase)
+            HStack(spacing: 10) {
+                vpnOption(.wireGuard, title: "WireGuard")
+                vpnOption(.localDevVPN, title: "LocalDevVPN")
+            }
+            Text("LuxStore ajusta sola SideStore según la VPN elegida.")
+                .font(.system(size: 12))
+                .foregroundColor(LuxStoreTheme.silverDim)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func vpnOption(_ kind: LuxStoreVPNKind, title: String) -> some View {
+        let selected = status.vpnKind == kind
+        return Button {
+            UISelectionFeedbackGenerator().selectionChanged()
+            withAnimation(.easeInOut(duration: 0.2)) {
+                status.chooseVPN(kind)
+            }
+        } label: {
+            Text(title)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundColor(selected ? .white : LuxStoreTheme.silver)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(selected ? LuxStoreTheme.blue.opacity(0.22) : LuxStoreTheme.card)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(selected ? LuxStoreTheme.blue : LuxStoreTheme.cardBorder, lineWidth: selected ? 1.5 : 1)
+                )
+        }
+    }
+
+    private var checksCard: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(status.checks.enumerated()), id: \.element.id) { index, check in
+                if index > 0 {
+                    Rectangle()
+                        .fill(LuxStoreTheme.cardBorder)
+                        .frame(height: 1)
+                        .padding(.leading, 56)
+                }
+                checkRow(check)
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(LuxStoreTheme.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .stroke(LuxStoreTheme.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private func checkRow(_ check: LuxStoreCheck) -> some View {
+        let color = LuxStoreTheme.color(for: check.state)
+        return HStack(spacing: 14) {
+            Image(systemName: check.icon)
+                .font(.system(size: 20, weight: .semibold))
+                .foregroundColor(color)
+                .frame(width: 28)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(check.title)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white)
+                Text(check.detail)
+                    .font(.system(size: 13))
+                    .foregroundColor(LuxStoreTheme.silverDim)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Image(systemName: check.state == .ok ? "checkmark.circle.fill" : (check.state == .problem ? "exclamationmark.circle.fill" : "circle.dashed"))
+                .font(.system(size: 18))
+                .foregroundColor(color)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
+    private var footer: some View {
+        Text("LuxStore · basado en LiveContainer y SideStore")
+            .font(.system(size: 12))
+            .foregroundColor(LuxStoreTheme.silverDim.opacity(0.8))
+            .padding(.top, 4)
+    }
+}
