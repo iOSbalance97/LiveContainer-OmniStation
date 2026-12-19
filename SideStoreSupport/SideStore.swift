@@ -16,7 +16,7 @@ func performIntentRefresh(identifier: String, mangledTypeName: String, intentPro
         try await SideStoreIntentCaller.shared.callRefreshIntent(mangledTypeName: mangledTypeName)
     } else {
         RefreshHandler.shared.progress = intentProgress
-        try await RefreshHandler.shared.startRefresh(identifier: identifier, mangledName: mangledTypeName)
+        try await RefreshHandler.shared.startRefreshWaitingForConnection(identifier: identifier, mangledName: mangledTypeName)
     }
 }
 
@@ -95,6 +95,27 @@ class RefreshHandler: NSObject, RefreshServer {
             self.c = c
         }
         
+    }
+    
+    /// LuxStore: con WireGuard y EMProxy la conexión con el iPhone tarda 10-15 s en estar lista
+    /// al arrancar SideStore. Si la renovación falla por eso, se reintenta (2 veces, cada 10 s).
+    func startRefreshWaitingForConnection(identifier: String, mangledName: String) async throws {
+        var attempt = 0
+        while true {
+            do {
+                try await startRefresh(identifier: identifier, mangledName: mangledName)
+                return
+            } catch {
+                attempt += 1
+                let text = error.localizedDescription.lowercased()
+                let isConnectionNotReady = ["vpn", "endpoint", "minimuxer", "tunnel", "heartbeat", "not ready", "unreachable", "connection"].contains { text.contains($0) }
+                if !isConnectionNotReady || attempt >= 3 {
+                    throw error
+                }
+                NSLog("[LuxStore] Conexión aún no lista (\(error.localizedDescription)); reintento \(attempt) en 10 s")
+                try await Task.sleep(nanoseconds: 10_000_000_000)
+            }
+        }
     }
     
     /// Arranca la SideStore integrada oculta (LiveProcess) si no está en marcha y espera a que conecte.
@@ -231,7 +252,7 @@ public class LuxStoreEngineClient: NSObject {
         Task {
             var failure: String? = nil
             do {
-                try await RefreshHandler.shared.startRefresh(identifier: "RefreshAllIntent", mangledName: "9SideStore20RefreshAllAppsIntentV")
+                try await RefreshHandler.shared.startRefreshWaitingForConnection(identifier: "RefreshAllIntent", mangledName: "9SideStore20RefreshAllAppsIntentV")
             } catch {
                 failure = error.localizedDescription
             }

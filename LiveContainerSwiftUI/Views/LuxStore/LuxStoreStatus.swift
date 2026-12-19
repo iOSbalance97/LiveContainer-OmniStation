@@ -18,6 +18,16 @@ enum LuxStoreCheckState {
 enum LuxStoreVPNKind: String {
     case wireGuard = "wireguard"
     case localDevVPN = "localdevvpn"
+
+    var name: String { self == .wireGuard ? "WireGuard" : "LocalDevVPN" }
+}
+
+/// Automático (por defecto): LuxStore mira la dirección del túnel conectado.
+/// WireGuard exportado por SideStore usa 10.7.0.10; LocalDevVPN usa 10.7.1.1.
+enum LuxStoreVPNMode: String {
+    case automatic = "auto"
+    case wireGuard = "wireguard"
+    case localDevVPN = "localdevvpn"
 }
 
 struct LuxStoreCheck: Identifiable {
@@ -40,13 +50,17 @@ final class LuxStoreStatus: ObservableObject {
     static let sideStoreBundleId = "com.SideStore.SideStore"
     static let emProxyKey = "enableEMPforWireguard"
     static let vpnKindKey = "LuxStoreVPNKind"
+    static let detectedVPNKey = "LuxStoreDetectedVPN"
 
     @Published var expirationDate: Date? = nil
     @Published var hasVPNInterface = false
     @Published var hasPairingFile = false
     @Published var pairingFileName: String? = nil
     @Published var emProxyEnabled = false
+    /// VPN efectiva: la elegida a mano o, en automático, la detectada (o la última detectada).
     @Published var vpnKind: LuxStoreVPNKind? = nil
+    @Published var vpnMode: LuxStoreVPNMode = .automatic
+    @Published var tunnelAddress: String? = nil
     @Published var lastCheck: Date? = nil
 
     // MARK: - Datos derivados
@@ -127,12 +141,13 @@ final class LuxStoreStatus: ObservableObject {
 
         let vpnDetail: String
         if hasVPNInterface {
-            vpnDetail = vpnKind == nil ? "Conectada" : "Conectada (\(vpnKind == .wireGuard ? "WireGuard" : "LocalDevVPN"))"
+            vpnDetail = vpnKind == nil ? "Conectada" : "Conectada (\(vpnKind!.name)\(vpnMode == .automatic ? ", detectada sola" : ""))"
         } else {
             vpnDetail = "Desconectada: solo hace falta al renovar o instalar"
         }
         list.append(LuxStoreCheck(id: "vpn", icon: "lock.shield.fill", title: "VPN", detail: vpnDetail,
-                                  technical: "Interfaz utun con IPv4 · túnel 10.7.0.1", state: hasVPNInterface ? .ok : .attention))
+                                  technical: tunnelAddress.map { "utun \($0) · destino 10.7.0.1" } ?? "Interfaz utun con IPv4 · destino 10.7.0.1",
+                                  state: hasVPNInterface ? .ok : .attention))
 
         if vpnKind == .wireGuard {
             list.append(LuxStoreCheck(id: "emproxy", icon: "bolt.horizontal.circle.fill", title: "Servidor para WireGuard",
@@ -152,15 +167,24 @@ final class LuxStoreStatus: ObservableObject {
 
     func refresh() {
         expirationDate = LuxStoreStatus.readProvisionExpiration()
-        hasVPNInterface = LuxStoreStatus.vpnInterfacePresent()
+        tunnelAddress = LuxStoreStatus.vpnTunnelIPv4()
+        hasVPNInterface = tunnelAddress != nil
         pairingFileName = LuxStoreStatus.pairingFile()
         hasPairingFile = pairingFileName != nil
         // el núcleo de LuxStore trae EMProxy encendido de fábrica: sin ajuste guardado, cuenta como encendido
         emProxyEnabled = (LuxStoreStatus.sideStoreDefaults()?.object(forKey: LuxStoreStatus.emProxyKey) as? Bool) ?? true
-        if let raw = UserDefaults.standard.string(forKey: LuxStoreStatus.vpnKindKey) {
-            vpnKind = LuxStoreVPNKind(rawValue: raw)
-        } else {
-            vpnKind = nil
+        let defaults = UserDefaults.standard
+        vpnMode = LuxStoreVPNMode(rawValue: defaults.string(forKey: LuxStoreStatus.vpnKindKey) ?? "") ?? .automatic
+        if let detected = LuxStoreStatus.detectVPN(fromAddress: tunnelAddress) {
+            defaults.set(detected.rawValue, forKey: LuxStoreStatus.detectedVPNKey)
+        }
+        switch vpnMode {
+        case .wireGuard:
+            vpnKind = .wireGuard
+        case .localDevVPN:
+            vpnKind = .localDevVPN
+        case .automatic:
+            vpnKind = LuxStoreVPNKind(rawValue: defaults.string(forKey: LuxStoreStatus.detectedVPNKey) ?? "")
         }
         lastCheck = Date()
         autoFix()
@@ -176,10 +200,17 @@ final class LuxStoreStatus: ObservableObject {
         }
     }
 
-    func chooseVPN(_ kind: LuxStoreVPNKind) {
-        UserDefaults.standard.set(kind.rawValue, forKey: LuxStoreStatus.vpnKindKey)
-        vpnKind = kind
-        autoFix()
+    func chooseVPNMode(_ mode: LuxStoreVPNMode) {
+        UserDefaults.standard.set(mode.rawValue, forKey: LuxStoreStatus.vpnKindKey)
+        refresh()
+    }
+
+    /// 10.7.0.x (salvo el .1, que es el destino) = WireGuard de SideStore; 10.7.1.x = LocalDevVPN.
+    static func detectVPN(fromAddress address: String?) -> LuxStoreVPNKind? {
+        guard let address else { return nil }
+        if address.hasPrefix("10.7.1.") { return .localDevVPN }
+        if address.hasPrefix("10.7.0.") && address != "10.7.0.1" { return .wireGuard }
+        return nil
     }
 
     func setEMProxy(_ enabled: Bool) {
@@ -218,11 +249,11 @@ final class LuxStoreStatus: ObservableObject {
         return plist["ExpirationDate"] as? Date
     }
 
-    /// Hay una VPN de usuario (WireGuard o LocalDevVPN) si existe una interfaz utun con dirección IPv4.
-    static func vpnInterfacePresent() -> Bool {
-        var found = false
+    /// Dirección IPv4 de la VPN de usuario (interfaz utun). Prefiere las del rango 10.7.x de SideStore.
+    static func vpnTunnelIPv4() -> String? {
+        var found: [String] = []
         var ifaddr: UnsafeMutablePointer<ifaddrs>? = nil
-        guard getifaddrs(&ifaddr) == 0 else { return false }
+        guard getifaddrs(&ifaddr) == 0 else { return nil }
         defer { freeifaddrs(ifaddr) }
         var pointer = ifaddr
         while let current = pointer {
@@ -231,12 +262,15 @@ final class LuxStoreStatus: ObservableObject {
             if name.hasPrefix("utun"), (flags & IFF_UP) != 0,
                let address = current.pointee.ifa_addr,
                address.pointee.sa_family == UInt8(AF_INET) {
-                found = true
-                break
+                var inAddr = address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) { $0.pointee.sin_addr }
+                var buffer = [CChar](repeating: 0, count: Int(INET_ADDRSTRLEN))
+                if inet_ntop(AF_INET, &inAddr, &buffer, socklen_t(INET_ADDRSTRLEN)) != nil {
+                    found.append(String(cString: buffer))
+                }
             }
             pointer = current.pointee.ifa_next
         }
-        return found
+        return found.first { $0.hasPrefix("10.7.") } ?? found.first
     }
 
     /// La SideStore integrada guarda el archivo de emparejamiento en su carpeta Documents.

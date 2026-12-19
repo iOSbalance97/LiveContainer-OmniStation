@@ -230,32 +230,47 @@ struct LuxStoreView: View {
 
     private var vpnChooser: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("¿Qué VPN usas?")
+            Text("VPN")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundColor(LuxStoreTheme.silverDim)
                 .textCase(.uppercase)
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                vpnOption(.automatic, title: "Automático")
                 vpnOption(.wireGuard, title: "WireGuard")
                 vpnOption(.localDevVPN, title: "LocalDevVPN")
             }
-            Text("LuxStore ajusta sola SideStore según la VPN elegida.")
+            Text(vpnCaption)
                 .font(.system(size: 12))
                 .foregroundColor(LuxStoreTheme.silverDim)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func vpnOption(_ kind: LuxStoreVPNKind, title: String) -> some View {
-        let selected = status.vpnKind == kind
+    private var vpnCaption: String {
+        let emProxy = status.emProxyEnabled ? "EMProxy encendido" : "EMProxy apagado"
+        if status.vpnMode == .automatic {
+            if let kind = status.vpnKind {
+                return "Detectado: \(kind.name). \(emProxy). LuxStore lo ajusta solo cada vez que se abre."
+            }
+            return "Conecta la VPN una vez y LuxStore detectará cuál usas. \(emProxy)."
+        }
+        return "Elegido a mano. \(emProxy)."
+    }
+
+    private func vpnOption(_ mode: LuxStoreVPNMode, title: String) -> some View {
+        let selected = status.vpnMode == mode
         return Button {
             UISelectionFeedbackGenerator().selectionChanged()
             withAnimation(.easeInOut(duration: 0.2)) {
-                status.chooseVPN(kind)
+                status.chooseVPNMode(mode)
             }
         } label: {
             Text(title)
-                .font(.system(size: 15, weight: .semibold))
+                .font(.system(size: 14, weight: .semibold))
                 .foregroundColor(selected ? .white : LuxStoreTheme.silver)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 12)
                 .background(
