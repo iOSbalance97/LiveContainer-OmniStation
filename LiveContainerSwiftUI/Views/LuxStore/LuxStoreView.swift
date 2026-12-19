@@ -55,6 +55,7 @@ struct LuxStoreView: View {
                     ring
                     actions
                     accountLink
+                    sideBySideLink
                     certificatesLink
                     anisetteLink
                     vpnChooser
@@ -169,6 +170,32 @@ struct LuxStoreView: View {
                 .foregroundColor(LuxStoreTheme.silverDim)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var sideBySideLink: some View {
+        NavigationLink {
+            LuxStoreSideBySideView()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "iphone.gen3.radiowaves.left.and.right")
+                    .font(.system(size: 22))
+                    .foregroundColor(LuxStoreTheme.blue)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Instalar en otro iPhone")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("Side by Side · por la Wi-Fi, sin ordenador")
+                        .font(.system(size: 13))
+                        .foregroundColor(LuxStoreTheme.silverDim)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(LuxStoreTheme.silverDim)
+            }
+            .luxCard()
+        }
+        .buttonStyle(.plain)
     }
 
     private var anisetteLink: some View {

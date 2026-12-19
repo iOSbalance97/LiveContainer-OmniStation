@@ -73,6 +73,17 @@ final class LuxStoreEngine: NSObject {
                     response = await LuxStoreSettingsEngine.setAnisette(request)
                 case "syncAnisette":
                     response = await LuxStoreSettingsEngine.syncServers()
+                case "sbsPair":
+                    response = await LuxStoreSideBySideEngine.pair(prompt: prompt)
+                case "sbsCancel":
+                    response = LuxStoreSideBySideEngine.cancelPairing()
+                case "sbsInstall":
+                    response = await LuxStoreSideBySideEngine.install(
+                        targetIP: request["ip"] as? String ?? "",
+                        pairingFile: request["pairingFile"] as? String ?? "",
+                        deviceName: request["deviceName"] as? String ?? "iPhone",
+                        ipa: request["ipa"] as? String ?? "download",
+                        prompt: prompt)
                 case "repairSignIn":
                     await LuxStoreAnisetteRepair.repair()
                     response = await status()

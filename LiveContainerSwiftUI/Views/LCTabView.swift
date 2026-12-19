@@ -22,37 +22,51 @@ struct LCTabView: View {
 
     let pub = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
 
+    private var dockItems: [LuxStoreDockItem] {
+        var items: [LuxStoreDockItem] = []
+        if DataManager.shared.model.multiLCStatus != 2 {
+            items.append(LuxStoreDockItem(tab: .sources, title: "lc.tabView.sources".loc, icon: "square.stack.3d.down.right"))
+        }
+        items.append(LuxStoreDockItem(tab: .apps, title: "Inicio", icon: "sparkles.rectangle.stack"))
+        if DataManager.shared.model.multiLCStatus != 2 {
+            items.append(LuxStoreDockItem(tab: .tweaks, title: "lc.tabView.tweaks".loc, icon: "slider.horizontal.3"))
+        }
+        items.append(LuxStoreDockItem(tab: .settings, title: "lc.tabView.settings".loc, icon: "gearshape"))
+        return items
+    }
+
+    @ViewBuilder
+    private func page<Content: View>(_ tab: LCTabIdentifier, @ViewBuilder content: () -> Content) -> some View {
+        let selected = sharedModel.selectedTab == tab
+        content()
+            .safeAreaInset(edge: .bottom) { Color.clear.frame(height: 78) }
+            .opacity(selected ? 1 : 0)
+            .allowsHitTesting(selected)
+            .accessibilityHidden(!selected)
+            .zIndex(selected ? 1 : 0)
+    }
+
     init() {
         LuxStoreAppearance.apply()
     }
     
     var body: some View {
-        TabView(selection: $sharedModel.selectedTab) {
-            if DataManager.shared.model.multiLCStatus != 2 {
-                LCSourcesView()
-                    .tabItem {
-                        Label("lc.tabView.sources".loc, systemImage: "books.vertical")
-                    }
-                    .tag(LCTabIdentifier.sources)
-            }
-            LCAppListView()
-                .tabItem {
-                    Label("lc.tabView.apps".loc, systemImage: "square.stack.3d.up.fill")
+        // LuxStore: interfaz propia. Cada sección sigue viva al cambiar (como en una pestaña) y abajo
+        // va el dock flotante de LuxStore en lugar de la barra de pestañas del sistema.
+        ZStack(alignment: .bottom) {
+            ZStack {
+                if DataManager.shared.model.multiLCStatus != 2 {
+                    page(.sources) { LCSourcesView() }
                 }
-                .tag(LCTabIdentifier.apps)
-            if DataManager.shared.model.multiLCStatus != 2 {
-                LCTweaksView()
-                    .tabItem{
-                        Label("lc.tabView.tweaks".loc, systemImage: "wrench.and.screwdriver")
-                    }
-                    .tag(LCTabIdentifier.tweaks)
-            }
-            
-            LCSettingsView()
-                .tabItem {
-                    Label("lc.tabView.settings".loc, systemImage: "gearshape.fill")
+                page(.apps) { LCAppListView() }
+                if DataManager.shared.model.multiLCStatus != 2 {
+                    page(.tweaks) { LCTweaksView() }
                 }
-                .tag(LCTabIdentifier.settings)
+                page(.settings) { LCSettingsView() }
+            }
+            LuxStoreDock(selection: $sharedModel.selectedTab, items: dockItems)
+                .padding(.bottom, 6)
+                .ignoresSafeArea(.keyboard)
         }
         // LuxStore: aspecto propio en toda la app
         .preferredColorScheme(.dark)

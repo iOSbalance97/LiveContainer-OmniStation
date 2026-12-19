@@ -218,6 +218,10 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
             }
             
             .navigationTitle("lc.appList.myApps".loc)
+            .navigationBarTitleDisplayMode(.inline)
+            .onReceive(NotificationCenter.default.publisher(for: .luxStoreOpenOmniStation)) { _ in
+                LCUtils.openOmniStation(delegate: self)
+            }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     if sharedModel.multiLCStatus != 2 {
@@ -249,25 +253,8 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 }
 
                 ToolbarItem(placement: .principal) {
-                    if UserDefaults.omniStationExist() {
-                        Menu {
-                            Button {
-                                LCUtils.openOmniStation(delegate: self)
-                            } label: {
-                                Label("Abrir OmniStation", systemImage: "gamecontroller")
-                            }
-                            Button {
-                                UIPasteboard.general.string = BuiltInOmniStationAppInfo.launchURLString
-                            } label: {
-                                Label("Copiar URL de OmniStation", systemImage: "link")
-                            }
-                        } label: {
-                            LuxStoreOmniStationPill(icon: BuiltInOmniStationAppInfo.shared.iconIsDarkIcon(darkModeIcon))
-                        } primaryAction: {
-                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                            LCUtils.openOmniStation(delegate: self)
-                        }
-                    }
+                    // LuxStore: la marca en el centro; OmniStation tiene su tarjeta en la pantalla
+                    LuxStoreWordmark()
                 }
 
                 ToolbarItem(placement: .topBarTrailing) {

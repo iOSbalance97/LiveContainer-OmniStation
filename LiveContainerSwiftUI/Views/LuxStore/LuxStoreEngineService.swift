@@ -57,6 +57,9 @@ final class LuxStoreEngineService: ObservableObject {
     /// Progreso de la operación en curso (instalar o renovar), de 0 a 1. nil = no hay.
     @Published var progress: Double? = nil
     @Published var progressTitle = ""
+    /// Side by Side: código para escribir en el otro iPhone y si ya está esperando.
+    @Published var sbsPin: String? = nil
+    @Published var sbsWaiting = false
 
     private init() {}
 
@@ -81,6 +84,12 @@ final class LuxStoreEngineService: ObservableObject {
                 guard let self else { reply("{\"action\":\"cancel\"}"); return }
                 let payload = LuxStoreEngineService.decode(json)
                 // El progreso no es una pregunta: se muestra en la barra y se responde al momento.
+                if let kind = payload["kind"] as? String, kind.hasPrefix("sbs") {
+                    reply("{}")
+                    if kind == "sbsPin" { self.sbsPin = payload["pin"] as? String }
+                    if kind == "sbsWaiting" { self.sbsWaiting = true }
+                    return
+                }
                 if payload["kind"] as? String == "progress" {
                     reply("{}")
                     self.progressTitle = payload["title"] as? String ?? ""

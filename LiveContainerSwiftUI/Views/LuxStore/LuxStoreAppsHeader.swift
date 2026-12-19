@@ -25,6 +25,9 @@ struct LuxStoreAppsHeader: View {
                 LuxStoreTestVariantBanner()
             }
             statusCard
+            if UserDefaults.omniStationExist() {
+                LuxStoreOmniStationCard(icon: BuiltInOmniStationAppInfo.shared.iconIsDarkIcon(true))
+            }
             LuxStoreActivityBanner()
             if !data.activeApps.isEmpty || !data.inactiveApps.isEmpty {
                 HStack {
