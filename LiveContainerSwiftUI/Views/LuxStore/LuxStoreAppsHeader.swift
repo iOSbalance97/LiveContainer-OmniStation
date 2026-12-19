@@ -251,8 +251,8 @@ struct LuxStoreAppsHeader: View {
     static func expiryText(_ app: LuxStoreSideStoreApp) -> String {
         let seconds = app.secondsLeft
         if seconds <= 0 { return "Caducada" }
-        let days = Int(seconds / 86400)
-        if days >= 1 { return days == 1 ? "Caduca en 1 día" : "Caduca en \(days) días" }
+        let days = Int((seconds / 86400).rounded(.up))
+        if seconds >= 86400 { return days == 1 ? "Caduca en 1 día" : "Caduca en \(days) días" }
         let hours = max(1, Int(seconds / 3600))
         return hours == 1 ? "Caduca en 1 hora" : "Caduca en \(hours) horas"
     }

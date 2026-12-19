@@ -71,7 +71,8 @@ final class LuxStoreStatus: ObservableObject {
     }
 
     var daysLeft: Int {
-        return Int(secondsLeft / 86400)
+        // Como SideStore: recién firmada cuenta 7 días, no 6 (se redondea hacia arriba).
+        return Int((secondsLeft / 86400).rounded(.up))
     }
 
     /// Fracción del anillo: 7 días = anillo lleno.
@@ -113,13 +114,13 @@ final class LuxStoreStatus: ObservableObject {
     var remainingText: String {
         guard expirationDate != nil else { return "—" }
         if secondsLeft <= 0 { return "0" }
-        if daysLeft >= 1 { return "\(daysLeft)" }
+        if secondsLeft >= 86400 { return "\(daysLeft)" }
         return "\(max(1, Int(secondsLeft / 3600)))"
     }
 
     var remainingUnit: String {
         guard expirationDate != nil, secondsLeft > 0 else { return "días" }
-        if daysLeft >= 1 { return daysLeft == 1 ? "día" : "días" }
+        if secondsLeft >= 86400 { return daysLeft == 1 ? "día" : "días" }
         let hours = max(1, Int(secondsLeft / 3600))
         return hours == 1 ? "hora" : "horas"
     }
