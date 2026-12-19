@@ -138,4 +138,11 @@ jobs:
           else
             gh release create "$TAG" --repo "$REPO" --prerelease --title "$TAG" --notes "$NOTES" --target "${{ github.sha }}"
           fi
-          gh release upload "$TAG" "${{ needs.build.outputs.artifact }}" "${{ needs.build.outputs.artifact2 }}" --repo "$REPO" --clobber
+          if [ "$TAG" = "nightly" ]; then
+            gh release upload "$TAG" "${{ needs.build.outputs.artifact }}" "${{ needs.build.outputs.artifact2 }}" --repo "$REPO" --clobber
+          else
+            # LuxStore: en las ramas, los archivos se descargan con el nombre de LuxStore
+            cp "${{ needs.build.outputs.artifact2 }}" LuxStore.ipa
+            cp "${{ needs.build.outputs.artifact }}" LuxStore-sin-SideStore.ipa
+            gh release upload "$TAG" LuxStore.ipa LuxStore-sin-SideStore.ipa --repo "$REPO" --clobber
+          fi
