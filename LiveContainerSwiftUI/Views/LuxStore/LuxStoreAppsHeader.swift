@@ -1,0 +1,270 @@
+//
+//  LuxStoreAppsHeader.swift
+//  LiveContainerSwiftUI
+//
+//  LuxStore: parte de arriba de la pestaña Apps unificada.
+//  Tarjeta de estado (días de firma) · apps de SideStore · desplegable de inactivas · título de las de LiveContainer.
+//
+
+import SwiftUI
+
+struct LuxStoreAppsHeader: View {
+    @StateObject private var status = LuxStoreStatus()
+    @StateObject private var data = LuxStoreSideStoreData()
+    @State private var showDetail = false
+    @State private var showInactive = false
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            statusCard
+            if !data.activeApps.isEmpty || !data.inactiveApps.isEmpty {
+                sectionTitle("Apps de SideStore", count: data.activeApps.count)
+                VStack(spacing: 0) {
+                    ForEach(Array(data.activeApps.enumerated()), id: \.element.id) { index, app in
+                        if index > 0 { rowDivider }
+                        appRow(app, inactive: false)
+                    }
+                    if !data.inactiveApps.isEmpty {
+                        if !data.activeApps.isEmpty { rowDivider }
+                        inactiveToggle
+                        if showInactive {
+                            ForEach(data.inactiveApps) { app in
+                                rowDivider
+                                appRow(app, inactive: true)
+                            }
+                        }
+                    }
+                }
+                .background(
+                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground))
+                )
+                if let lastUpdated = data.lastUpdated {
+                    Text("Datos de SideStore: \(LuxStoreAppsHeader.relative(lastUpdated))")
+                        .font(.system(size: 12))
+                        .foregroundColor(.secondary)
+                        .padding(.horizontal, 4)
+                }
+            }
+            sectionTitle("Apps de LiveContainer", count: nil)
+                .padding(.top, 6)
+        }
+        .padding(.horizontal)
+        .padding(.top, 8)
+        .onAppear {
+            status.refresh()
+            data.reload()
+        }
+        .onChange(of: scenePhase) { phase in
+            if phase == .active {
+                status.refresh()
+                data.reload()
+            }
+        }
+        .sheet(isPresented: $showDetail, onDismiss: {
+            status.refresh()
+        }) {
+            NavigationView {
+                LuxStoreView()
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button("Cerrar") { showDetail = false }
+                        }
+                    }
+            }
+            .navigationViewStyle(.stack)
+        }
+    }
+
+    // MARK: - Tarjeta de estado
+
+    private var statusCard: some View {
+        let accent = LuxStoreTheme.color(for: status.signatureState)
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            showDetail = true
+        } label: {
+            HStack(spacing: 16) {
+                ZStack {
+                    Circle()
+                        .stroke(LuxStoreTheme.silver.opacity(0.12), lineWidth: 6)
+                    Circle()
+                        .trim(from: 0, to: status.ringFraction)
+                        .stroke(accent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    VStack(spacing: 0) {
+                        Text(status.remainingText)
+                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .foregroundColor(.white)
+                        Text(status.remainingUnit)
+                            .font(.system(size: 9, weight: .medium))
+                            .foregroundColor(LuxStoreTheme.silverDim)
+                    }
+                }
+                .frame(width: 62, height: 62)
+
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("LuxStore")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(LuxStoreTheme.silverGradient)
+                    Text(status.headline)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                        .multilineTextAlignment(.leading)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(LuxStoreTheme.silverDim)
+            }
+            .padding(16)
+            .background(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .fill(LuxStoreTheme.black)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(accent.opacity(0.35), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: - Apps de SideStore
+
+    private func sectionTitle(_ title: String, count: Int?) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.system(.title2).bold())
+            if let count {
+                Text("\(count)")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(.secondary)
+            }
+            Spacer()
+        }
+    }
+
+    private var rowDivider: some View {
+        Rectangle()
+            .fill(Color(.separator))
+            .frame(height: 0.5)
+            .padding(.leading, 70)
+    }
+
+    private var inactiveToggle: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                showInactive.toggle()
+            }
+        } label: {
+            HStack {
+                Image(systemName: "moon.zzz.fill")
+                    .foregroundColor(.secondary)
+                    .frame(width: 42)
+                Text("Inactivas")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.primary)
+                Text("\(data.inactiveApps.count)")
+                    .font(.system(size: 15))
+                    .foregroundColor(.secondary)
+                Spacer()
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundColor(.secondary)
+                    .rotationEffect(.degrees(showInactive ? 180 : 0))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func appRow(_ app: LuxStoreSideStoreApp, inactive: Bool) -> some View {
+        Button {
+            LCUtils.openSideStore()
+        } label: {
+            HStack(spacing: 14) {
+                appIcon(app)
+                    .opacity(inactive ? 0.45 : 1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(data.displayName(for: app))
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.primary)
+                        .lineLimit(1)
+                    Text(inactive ? "Inactiva: no ocupa hueco de firma" : LuxStoreAppsHeader.expiryText(app))
+                        .font(.system(size: 13))
+                        .foregroundColor(inactive ? .secondary : LuxStoreAppsHeader.expiryColor(app))
+                    Text(app.bundleIdentifier)
+                        .font(.system(size: 10, design: .monospaced))
+                        .foregroundColor(.secondary.opacity(0.8))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .contextMenu {
+            Button {
+                UIPasteboard.general.string = app.bundleIdentifier
+            } label: {
+                Label("Copiar identificador (bundle ID)", systemImage: "doc.on.doc")
+            }
+            Button {
+                LCUtils.openSideStore()
+            } label: {
+                Label("Gestionar en SideStore", systemImage: "arrow.up.forward.app")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func appIcon(_ app: LuxStoreSideStoreApp) -> some View {
+        if let image = data.icon(for: app) {
+            Image(uiImage: image)
+                .resizable()
+                .frame(width: 42, height: 42)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        } else {
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(Color(.tertiarySystemFill))
+                .frame(width: 42, height: 42)
+                .overlay(
+                    Text(String(data.displayName(for: app).prefix(1)))
+                        .font(.system(size: 18, weight: .semibold))
+                        .foregroundColor(.secondary)
+                )
+        }
+    }
+
+    // MARK: - Textos
+
+    static func expiryText(_ app: LuxStoreSideStoreApp) -> String {
+        let seconds = app.secondsLeft
+        if seconds <= 0 { return "Caducada" }
+        let days = Int(seconds / 86400)
+        if days >= 1 { return days == 1 ? "Caduca en 1 día" : "Caduca en \(days) días" }
+        let hours = max(1, Int(seconds / 3600))
+        return hours == 1 ? "Caduca en 1 hora" : "Caduca en \(hours) horas"
+    }
+
+    static func expiryColor(_ app: LuxStoreSideStoreApp) -> Color {
+        let seconds = app.secondsLeft
+        if seconds <= 0 { return LuxStoreTheme.red }
+        if seconds < 3 * 86400 { return .secondary }
+        return LuxStoreTheme.blue
+    }
+
+    static func relative(_ date: Date) -> String {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.locale = Locale(identifier: "es_ES")
+        formatter.unitsStyle = .full
+        return formatter.localizedString(for: date, relativeTo: Date())
+    }
+}

@@ -12,7 +12,7 @@ import SideSign
 
 extension WidgetDataManager {
     public static func publishCurrentInstalledAppsIfNeeded(in context: NSManagedObjectContext) async {
-        guard !WidgetDataManager.shared.hasWidgetData else { return }
+        // LuxStore: se publica siempre al arrancar, para que LiveContainer muestre datos al día
         await publishCurrentInstalledApps(in: context)
     }
 
@@ -64,5 +64,7 @@ extension WidgetDataManager {
 
             WidgetDataManager.shared.publishWidgetData(activeItems: activeItems, allItems: allItems, icons: icons)
         }
+        // LuxStore: también las fuentes, para la pestaña Fuentes unificada
+        await LuxStoreSourcesExporter.export(in: context)
     }
 }

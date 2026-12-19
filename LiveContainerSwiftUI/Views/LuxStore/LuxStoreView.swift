@@ -35,27 +35,27 @@ struct LuxStoreView: View {
     @StateObject private var status = LuxStoreStatus()
     @Environment(\.scenePhase) private var scenePhase
 
+    // Se usa dentro de una navegación: como detalle de la tarjeta de la pestaña Apps (hoja)
+    // y como «Ajustes de LuxStore» en los Ajustes de LiveContainer.
     var body: some View {
-        NavigationView {
-            ZStack {
-                LuxStoreTheme.black.ignoresSafeArea()
-                ScrollView {
-                    VStack(spacing: 22) {
-                        header
-                        ring
-                        actions
-                        vpnChooser
-                        checksCard
-                        footer
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 8)
-                    .padding(.bottom, 32)
+        ZStack {
+            LuxStoreTheme.black.ignoresSafeArea()
+            ScrollView {
+                VStack(spacing: 22) {
+                    header
+                    ring
+                    actions
+                    vpnChooser
+                    checksCard
+                    footer
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 32)
             }
-            .navigationBarHidden(true)
         }
-        .navigationViewStyle(.stack)
+        .navigationTitle("Ajustes de LuxStore")
+        .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             status.refresh()
         }

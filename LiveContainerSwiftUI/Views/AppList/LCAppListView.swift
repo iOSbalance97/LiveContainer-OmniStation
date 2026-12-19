@@ -132,6 +132,11 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                 })
                 .hidden()
                 
+                // LuxStore: estado de la firma, apps de SideStore e inactivas, encima de las de LiveContainer
+                if sharedModel.multiLCStatus != 2 && UserDefaults.sideStoreExist() && searchContext.debouncedQuery.isEmpty {
+                    LuxStoreAppsHeader()
+                }
+                
                 LazyVStack {
                     ForEach(filteredApps, id: \.self) { app in
                         LCAppBanner(appModel: app, delegate: self)

@@ -487,6 +487,8 @@ struct LCSourcesView: View {
     @ObservedObject public var searchContext: SearchContext = SearchContext()
     @State private var expandedSources: Set<URL> = []
     @State private var isManagingSources = false
+    // LuxStore: fuentes de la SideStore integrada, en la misma pestaña
+    @StateObject private var luxData = LuxStoreSideStoreData()
     
     @EnvironmentObject private var sharedModel : SharedModel
     
@@ -495,7 +497,7 @@ struct LCSourcesView: View {
     var body: some View {
         NavigationView {
             Group {
-                if viewModel.sources.isEmpty {
+                if viewModel.sources.isEmpty && luxData.sources.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "link.badge.plus")
                             .font(.system(size: 48))
@@ -509,6 +511,10 @@ struct LCSourcesView: View {
                 } else {
                     ScrollView {
                         LazyVStack(spacing: 16) {
+                            if !luxData.sources.isEmpty {
+                                LuxStoreSourcesHeader(title: "LiveContainer", subtitle: "Instalan las apps dentro de LiveContainer")
+                                    .padding(.horizontal)
+                            }
                             ForEach(viewModel.sources, id: \.id) { item in
                                 let apps = filteredApps(for: item)
                                 AltStoreSourceSectionView(
@@ -525,7 +531,12 @@ struct LCSourcesView: View {
                                 .animation(.easeInOut, value: apps.count)
                             }
                             
-                            if totalFilteredAppCount == 0 {
+                            if !luxData.sources.isEmpty {
+                                LuxStoreSideStoreSourcesSection(sources: luxData.sources)
+                                    .padding(.horizontal)
+                            }
+                            
+                            if totalFilteredAppCount == 0 && luxData.sources.isEmpty {
                                 VStack(spacing: 8) {
                                     Text("lc.sources.section.noApps".loc)
                                         .foregroundStyle(.gray)
@@ -611,6 +622,7 @@ struct LCSourcesView: View {
 
         .onAppear {
             expandedSources = []
+            luxData.reload()
             if !isViewAppeared {
                 guard sharedModel.selectedTab == .sources, let link = sharedModel.deepLink else { return }
                 sharedModel.deepLink = nil

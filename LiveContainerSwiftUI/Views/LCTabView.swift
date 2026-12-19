@@ -25,11 +25,6 @@ struct LCTabView: View {
     var body: some View {
         TabView(selection: $sharedModel.selectedTab) {
             if DataManager.shared.model.multiLCStatus != 2 {
-                LuxStoreView()
-                    .tabItem {
-                        Label("LuxStore", systemImage: "seal.fill")
-                    }
-                    .tag(LCTabIdentifier.luxstore)
                 LCSourcesView()
                     .tabItem {
                         Label("lc.tabView.sources".loc, systemImage: "books.vertical")

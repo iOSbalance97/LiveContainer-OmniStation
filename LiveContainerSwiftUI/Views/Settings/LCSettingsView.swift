@@ -84,6 +84,25 @@ struct LCSettingsView: View {
     var body: some View {
         NavigationView {
             Form {
+                // LuxStore: todos los ajustes de LuxStore en un solo sitio
+                if sharedModel.multiLCStatus != 2 && UserDefaults.sideStoreExist() {
+                    Section {
+                        NavigationLink {
+                            LuxStoreView()
+                        } label: {
+                            Label("Ajustes de LuxStore", systemImage: "seal.fill")
+                        }
+                        Button {
+                            LCUtils.openSideStore()
+                        } label: {
+                            Label("Ajustes avanzados de SideStore", systemImage: "gearshape.2")
+                        }
+                    } header: {
+                        Text("LuxStore")
+                    } footer: {
+                        Text("Firma, VPN y servidor de WireGuard (EMProxy), emparejamiento y renovación. Los ajustes avanzados abren la SideStore integrada.")
+                    }
+                }
                 if sharedModel.multiLCStatus != 2 {
                     Section{
                         if !certificateDataFound {

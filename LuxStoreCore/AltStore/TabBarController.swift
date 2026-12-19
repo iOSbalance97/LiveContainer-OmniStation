@@ -28,6 +28,9 @@ final class TabBarController: UITabBarController
     
     private var sourcesViewController: SourcesViewController!
     
+    // LuxStore: pestañas por referencia, porque Novedades y Explorar se quitan y los índices cambian
+    private var tabControllers: [Tab: UIViewController] = [:]
+    
     required init?(coder aDecoder: NSCoder)
     {
         super.init(coder: aDecoder)
@@ -47,6 +50,34 @@ final class TabBarController: UITabBarController
         
         let sourcesNavigationController = self.viewControllers![Tab.sources.rawValue] as! UINavigationController
         self.sourcesViewController = sourcesNavigationController.viewControllers.first as? SourcesViewController
+        
+        // LuxStore: fuera Novedades y Explorar (las fuentes y la instalación se hacen desde LiveContainer).
+        // Necesita pruebas en el iPhone.
+        if let controllers = self.viewControllers
+        {
+            for tab in Tab.allCases where tab.rawValue < controllers.count
+            {
+                self.tabControllers[tab] = controllers[tab.rawValue]
+            }
+        }
+        let previouslySelected = self.selectedViewController
+        self.viewControllers = [Tab.sources, Tab.myApps, Tab.settings].compactMap { self.tabControllers[$0] }
+        if let previouslySelected, self.viewControllers?.contains(previouslySelected) == true
+        {
+            self.selectedViewController = previouslySelected
+        }
+        else
+        {
+            self.selectTab(.myApps)
+        }
+    }
+    
+    private func selectTab(_ tab: Tab)
+    {
+        if let controller = self.tabControllers[tab]
+        {
+            self.selectedViewController = controller
+        }
     }
     
     override func viewDidAppear(_ animated: Bool)
@@ -92,7 +123,7 @@ extension TabBarController
             self.sourcesViewController?.deepLinkSourceURL = sourceURL
         }
         
-        self.selectedIndex = Tab.sources.rawValue
+        self.selectTab(.sources)
     }
 }
 
@@ -100,11 +131,11 @@ private extension TabBarController
 {
     @objc func importApp(_ notification: Notification)
     {
-        self.selectedIndex = Tab.myApps.rawValue
+        self.selectTab(.myApps)
     }
 
     @objc func openErrorLog(_ notification: Notification)
     {
-        self.selectedIndex = Tab.settings.rawValue
+        self.selectTab(.settings)
     }
 }
