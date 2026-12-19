@@ -112,6 +112,30 @@ public actor AnisetteServersManager {
         }
     }
 
+    /// LuxStore: en una instalación nueva la lista de servidores está vacía hasta que la pantalla de
+    /// inicio de sesión de SideStore la descarga. LuxStore no abre esa pantalla, así que la descarga
+    /// aquí cuando haga falta (con reintentos) y, si no hay forma, usa el servidor oficial de SideStore.
+    public func ensureServersAvailable() async {
+        for attempt in 1...3 {
+            if !getActiveServerURLs().isEmpty { return }
+            if isSyncing {
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+                continue
+            }
+            do {
+                _ = try await syncWithRemote(forceRemote: true)
+                debugLog("[LuxStore] Lista de servidores anisette descargada (intento \(attempt))")
+            } catch {
+                debugLog("[LuxStore] No se pudo descargar la lista de servidores anisette (intento \(attempt)): \(error)")
+                try? await Task.sleep(nanoseconds: 1_500_000_000)
+            }
+        }
+        if getActiveServerURLs().isEmpty {
+            debugLog("[LuxStore] Se usa el servidor anisette oficial de SideStore como respaldo")
+            saveLocalServers([AnisetteServerItem(name: "SideStore", address: AppConstants.Anisette.Servers.defaultServerURL)])
+        }
+    }
+
     public func getActiveServerURLs() -> [String] {
         let servers = loadLocalServers()
         return servers.filter { !$0.isHidden }.map(\.address)

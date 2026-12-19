@@ -21,7 +21,12 @@ enum AnisetteProvider {
     }
 
     private static func fetchRemote(handler: AnisetteServerHandler? = nil) async throws -> ALTAnisetteData {
-        let serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
+        var serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
+        if serverUrlStrings.isEmpty {
+            // LuxStore: primera vez sin la pantalla de SideStore; se descarga la lista aquí.
+            await AnisetteServersManager.shared.ensureServersAvailable()
+            serverUrlStrings = await AnisetteServersManager.shared.getActiveServerURLs()
+        }
         let servers = serverUrlStrings.compactMap { URL(string: $0) }
         guard !servers.isEmpty else {
             throw AnisetteError.noServersConfigured
