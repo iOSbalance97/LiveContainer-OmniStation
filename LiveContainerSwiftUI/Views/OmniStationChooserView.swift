@@ -158,7 +158,7 @@ struct OmniStationChooserView: View {
 
     @ViewBuilder
     private var cards: some View {
-        OmniStationChooserCard(title: "LiveContainer", icon: OmniStationChooserIcons.liveContainer, selected: !input.selectedOmniStation) {
+        OmniStationChooserCard(title: "LuxStore", icon: OmniStationChooserIcons.liveContainer, selected: !input.selectedOmniStation) {
             input.selectedOmniStation = false
             cover.choose(omniStation: false)
         }

@@ -39,12 +39,25 @@ final class LCAppBannerRootView: UIView {
         setupView()
     }
 
+    /// Mezcla dos colores (amount = cuánto del segundo).
+    static func blend(_ a: UIColor, _ b: UIColor, amount: CGFloat) -> UIColor {
+        var (r1, g1, b1, a1): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        var (r2, g2, b2, a2): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
+        a.getRed(&r1, green: &g1, blue: &b1, alpha: &a1)
+        b.getRed(&r2, green: &g2, blue: &b2, alpha: &a2)
+        return UIColor(red: r1 + (r2 - r1) * amount, green: g1 + (g2 - g1) * amount,
+                       blue: b1 + (b2 - b1) * amount, alpha: 1)
+    }
+
     private func setupView() {
         isOpaque = false
         backgroundColor = .clear
         layer.cornerRadius = 22
         layer.cornerCurve = .continuous
         clipsToBounds = true
+        // LuxStore: tarjeta oscura con borde metálico
+        layer.borderWidth = 1
+        layer.borderColor = UIColor(red: 0.78, green: 0.80, blue: 0.84, alpha: 0.18).cgColor
 
         visualBackgroundView.translatesAutoresizingMaskIntoConstraints = false
         visualBackgroundView.isOpaque = false
@@ -156,9 +169,11 @@ final class LCAppBannerRootView: UIView {
         bit32Badge.isHidden = !model.uiIs32bit
         bit32Badge.backgroundColor = UIColor(named: "32BitBadgeColor") ?? .systemBlue
 
+        // LuxStore: fondo casi negro con un toque del color de la app (si está activado)
+        let luxCard = UIColor(red: 0.07, green: 0.075, blue: 0.09, alpha: 1)
         visualBackgroundView.backgroundColor = dynamicColors
-            ? mainColor.withAlphaComponent(0.5)
-            : (UIColor(named: "AppBannerBG") ?? .secondarySystemBackground)
+            ? Self.blend(luxCard, mainColor, amount: 0.28)
+            : luxCard
         runControl.update(
             color: accentColor,
             isSigning: model.isSigningInProgress,

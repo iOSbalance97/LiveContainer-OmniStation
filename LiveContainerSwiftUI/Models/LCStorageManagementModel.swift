@@ -633,9 +633,9 @@ enum LCStorageScanner {
         if let shared = sharedRoot {
             places.append((shared, "Carpeta compartida"))
         }
-        places.append((FileManager.default.temporaryDirectory, "tmp de LiveContainer"))
+        places.append((FileManager.default.temporaryDirectory, "Temporales de LuxStore"))
         if let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first {
-            places.append((library, "Library de LiveContainer"))
+            places.append((library, "Library de LuxStore"))
         }
         for (root, label) in places {
             let rootPath = root.lcStorageKey

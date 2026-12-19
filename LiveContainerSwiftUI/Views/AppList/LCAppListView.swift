@@ -240,35 +240,31 @@ struct LCAppListView : View, LCAppBannerDelegate, LCAppModelDelegate {
                     }
                 }
                 ToolbarItem(placement: .topBarLeading) {
-                    if(UserDefaults.sideStoreExist()) {
-                        Button {
-                            LCUtils.openSideStore(delegate: self)
-                        } label: {
-                            IconImageView(icon: BuiltInSideStoreAppInfo.shared.iconIsDarkIcon(darkModeIcon))
-                                .frame(width: UIFont.preferredFont(forTextStyle: .body).lineHeight, height: UIFont.preferredFont(forTextStyle: .body).lineHeight)
-
-                        }
-                    } else {
+                    // LuxStore: el motor de firma ya no se abre desde aquí (está en Ajustes de LuxStore).
+                    if !UserDefaults.sideStoreExist() {
                         Button("Help", systemImage: "questionmark") {
                             helpPresent = true
                         }
                     }
-
-
                 }
 
-                ToolbarItem(placement: .topBarLeading) {
-                    if(UserDefaults.omniStationExist()) {
+                ToolbarItem(placement: .principal) {
+                    if UserDefaults.omniStationExist() {
                         Menu {
+                            Button {
+                                LCUtils.openOmniStation(delegate: self)
+                            } label: {
+                                Label("Abrir OmniStation", systemImage: "gamecontroller")
+                            }
                             Button {
                                 UIPasteboard.general.string = BuiltInOmniStationAppInfo.launchURLString
                             } label: {
                                 Label("Copiar URL de OmniStation", systemImage: "link")
                             }
                         } label: {
-                            IconImageView(icon: BuiltInOmniStationAppInfo.shared.iconIsDarkIcon(darkModeIcon))
-                                .frame(width: UIFont.preferredFont(forTextStyle: .body).lineHeight, height: UIFont.preferredFont(forTextStyle: .body).lineHeight)
+                            LuxStoreOmniStationPill(icon: BuiltInOmniStationAppInfo.shared.iconIsDarkIcon(darkModeIcon))
                         } primaryAction: {
+                            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                             LCUtils.openOmniStation(delegate: self)
                         }
                     }

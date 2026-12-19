@@ -21,6 +21,10 @@ struct LCTabView: View {
     @ObservedObject var omniStationCover = OmniStationLaunchCover.shared
 
     let pub = NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)
+
+    init() {
+        LuxStoreAppearance.apply()
+    }
     
     var body: some View {
         TabView(selection: $sharedModel.selectedTab) {
@@ -50,6 +54,9 @@ struct LCTabView: View {
                 }
                 .tag(LCTabIdentifier.settings)
         }
+        // LuxStore: aspecto propio en toda la app
+        .preferredColorScheme(.dark)
+        .tint(LuxStoreTheme.blue)
         .overlay {
             // controller chooser, or OmniStation about to open: hide LiveContainer's list in between
             if omniStationCover.visible {

@@ -22,10 +22,10 @@ enum JITEnablerType : Int, CaseIterable, Identifiable {
     var displayName: String {
         switch self {
         case .StikJIT: "StikDebug"
-        case .StikJITLC: "StikDebug (Another LiveContainer/Multitask)"
+        case .StikJITLC: "StikDebug (otro LuxStore/Multitarea)"
         case .StosDebug: "StosDebug"
-        case .StosDebugLC: "StosDebug (Another LiveContainer/Multitask)"
-        case .SideStore: "SideStore"
+        case .StosDebugLC: "StosDebug (otro LuxStore/Multitarea)"
+        case .SideStore: "Motor de firma integrado"
         case .JITStreamerEBLegacy: "JitStreamer-EB (Relaunch)"
         case .SideJITServer: "SideJITServer/JITStreamer 2.0"
         }
@@ -100,7 +100,7 @@ struct LCSettingsView: View {
                     } header: {
                         Text("LuxStore")
                     } footer: {
-                        Text("Firma, VPN y servidor de WireGuard (EMProxy), emparejamiento y renovación. Los ajustes avanzados abren la SideStore integrada.")
+                        Text("Firma, VPN y servidor de WireGuard (EMProxy), emparejamiento y renovación. Los ajustes avanzados abren el motor de firma.")
                     }
                 }
                 if sharedModel.multiLCStatus != 2 {
@@ -325,23 +325,11 @@ struct LCSettingsView: View {
                 }
                 
                 Section {
-                    HStack {
-                        Image("GitHub")
-                        Button("LiveContainer/LiveContainer") {
-                            openGitHub()
-                        }
-                    }
-                    HStack {
-                        Image("Twitter")
-                        Button("khanhduytran0") {
-                            openTwitter()
-                        }
-                    }
-                    HStack {
-                        Image("GitHub")
-                        Button("Huge_Black") {
-                            openGitHub2()
-                        }
+                    // LuxStore: créditos y licencias en una pantalla propia (AGPL-3.0)
+                    NavigationLink {
+                        LuxStoreAboutView()
+                    } label: {
+                        Label("Acerca de LuxStore y licencias", systemImage: "info.circle")
                     }
                 } header: {
                     Text("lc.settings.about".loc)
@@ -393,7 +381,7 @@ struct LCSettingsView: View {
                         Button {
                             Task { await nukeSideStore() }
                         } label: {
-                            Text("Nuke SideStore")
+                            Text("Borrar todo el motor de firma")
                         }
                         Button {
                             exportMainBundle()

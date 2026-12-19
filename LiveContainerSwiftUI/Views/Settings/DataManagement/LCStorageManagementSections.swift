@@ -39,9 +39,9 @@ private struct LCStorageSummaryDisplayItem: Identifiable {
         case .hiddenRoot:
             return "Ocultos en la raíz"
         case .lcLibrary:
-            return "Datos internos de LiveContainer"
+            return "Datos internos de LuxStore"
         case .sharedRest:
-            return "Carpeta compartida (SideStore)"
+            return "Carpeta compartida (motor de firma)"
         case .other:
             return "lc.storage.other".loc
         }

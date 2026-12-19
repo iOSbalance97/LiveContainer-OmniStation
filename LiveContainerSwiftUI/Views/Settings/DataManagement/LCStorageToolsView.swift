@@ -49,21 +49,21 @@ enum LCStorageLabels {
         info.labels[key(LCPath.tweakPath)] = "Tweaks"
 
         let sideStore = LCPath.docPath.appendingPathComponent("SideStore")
-        info.labels[key(sideStore)] = "Datos del SideStore integrado"
-        info.protected[key(sideStore)] = "Son los datos del SideStore integrado (cuenta, certificados, apps)."
+        info.labels[key(sideStore)] = "Datos del motor de firma"
+        info.protected[key(sideStore)] = "Son los datos del motor de firma (cuenta, certificados, apps)."
         let omniStation = LCPath.docPath.appendingPathComponent("OmniStation")
         info.labels[key(omniStation)] = "Datos del OmniStation integrado"
         info.protected[key(omniStation)] = "Son los datos del OmniStation integrado. Entra y borra lo que no quieras."
 
         if let shared = LCStorageScanner.sharedRoot {
-            info.protected[key(shared)] = "Es la carpeta compartida entre LiveContainer y SideStore. Entra y borra lo que haya dentro."
+            info.protected[key(shared)] = "Es la carpeta compartida entre LuxStore y su motor de firma. Entra y borra lo que haya dentro."
             info.labels[key(LCPath.lcGroupDocPath)] = "Datos compartidos de LiveContainer"
             let apps = shared.appendingPathComponent("Apps")
-            info.labels[key(apps)] = "Copias de las apps instaladas por SideStore"
-            info.protected[key(apps)] = "SideStore necesita esta carpeta para renovar las apps. Entra si quieres ver qué copia ocupa más."
+            info.labels[key(apps)] = "Copias de las apps instaladas en el iPhone"
+            info.protected[key(apps)] = "El motor de firma necesita esta carpeta para renovar las apps. Entra si quieres ver qué copia ocupa más."
             let payloads = apps.appendingPathComponent("Payloads")
-            info.labels[key(payloads)] = "Copias firmadas (SideStore las usa al renovar)"
-            info.protected[key(payloads)] = "SideStore usa estas copias para renovar las apps; si borras una, tendrá que volver a descargar o reinstalar esa app."
+            info.labels[key(payloads)] = "Copias firmadas (se usan al renovar)"
+            info.protected[key(payloads)] = "El motor de firma usa estas copias para renovar las apps; si borras una, tendrá que volver a descargar o reinstalar esa app."
             info.labels[key(shared.appendingPathComponent("Backups"))] = "Copias de seguridad de SideStore"
         }
 
@@ -686,13 +686,13 @@ struct LCStorageToolsSection: View {
             NavigationLink {
                 LCStorageExplorerView(url: LCPath.docPath, title: "LiveContainer", onChange: onChange)
             } label: {
-                Label("Explorar la carpeta de LiveContainer", systemImage: "folder.badge.gearshape")
+                Label("Explorar la carpeta de LuxStore", systemImage: "folder.badge.gearshape")
             }
             if let shared = LCStorageScanner.sharedRoot {
                 NavigationLink {
                     LCStorageExplorerView(url: shared, title: "Carpeta compartida", onChange: onChange)
                 } label: {
-                    Label("Explorar la carpeta compartida (con SideStore)", systemImage: "folder.badge.person.crop")
+                    Label("Explorar la carpeta compartida (con el motor de firma)", systemImage: "folder.badge.person.crop")
                 }
             }
             if let library = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask).first {

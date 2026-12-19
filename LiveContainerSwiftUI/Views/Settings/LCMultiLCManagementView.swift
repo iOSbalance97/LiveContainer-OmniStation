@@ -21,9 +21,9 @@ private struct LaunchPriorityLC: Identifiable, Hashable {
 }
 
 private let knownLiveContainers = [
-    LaunchPriorityLC(scheme: "livecontainer", displayName: "LiveContainer"),
-    LaunchPriorityLC(scheme: "livecontainer2", displayName: "LiveContainer2"),
-    LaunchPriorityLC(scheme: "livecontainer3", displayName: "LiveContainer3")
+    LaunchPriorityLC(scheme: "livecontainer", displayName: "LuxStore"),
+    LaunchPriorityLC(scheme: "livecontainer2", displayName: "LuxStore 2"),
+    LaunchPriorityLC(scheme: "livecontainer3", displayName: "LuxStore 3")
 ]
 
 struct InstallAnotherLCButton : View {
