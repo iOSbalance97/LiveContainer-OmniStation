@@ -55,6 +55,7 @@ struct LuxStoreView: View {
                     ring
                     actions
                     accountLink
+                    certificatesLink
                     vpnChooser
                     checksCard
                     footer
@@ -167,6 +168,33 @@ struct LuxStoreView: View {
                 .foregroundColor(LuxStoreTheme.silverDim)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    // Certificados y App IDs (funciona también sin sesión, con lo guardado en el iPhone)
+    private var certificatesLink: some View {
+        NavigationLink {
+            LuxStoreCertificatesView()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "checkmark.seal")
+                    .font(.system(size: 24))
+                    .foregroundColor(LuxStoreTheme.silver)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Certificados y App IDs")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("Ver, usar, exportar, importar y revocar")
+                        .font(.system(size: 13))
+                        .foregroundColor(LuxStoreTheme.silverDim)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(LuxStoreTheme.silverDim)
+            }
+            .luxCard()
+        }
+        .buttonStyle(.plain)
     }
 
     // Cuenta de Apple, integrada (sin entrar en SideStore)

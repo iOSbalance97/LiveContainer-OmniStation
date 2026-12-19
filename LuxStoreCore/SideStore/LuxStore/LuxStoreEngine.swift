@@ -51,6 +51,22 @@ final class LuxStoreEngine: NSObject {
                     response = await LuxStoreAppsEngine.addSource(request["url"] as? String ?? "")
                 case "removeSource":
                     response = await LuxStoreAppsEngine.removeSource(request["identifier"] as? String ?? "")
+                case "certificates":
+                    response = await LuxStoreCertificatesEngine.list()
+                case "activateCertificate":
+                    response = await LuxStoreCertificatesEngine.activate(request["serial"] as? String ?? "")
+                case "deleteCertificate":
+                    response = await LuxStoreCertificatesEngine.deleteLocal(request["serial"] as? String ?? "")
+                case "revokeCertificate":
+                    response = await LuxStoreCertificatesEngine.revoke(request["serial"] as? String ?? "", keepLocal: request["keepLocal"] as? Bool ?? true)
+                case "exportCertificate":
+                    response = await LuxStoreCertificatesEngine.export(request["serial"] as? String ?? "", password: request["password"] as? String)
+                case "importCertificate":
+                    response = await LuxStoreCertificatesEngine.importP12(named: request["file"] as? String ?? "", password: request["password"] as? String, makeActive: request["makeActive"] as? Bool ?? false)
+                case "appIDs":
+                    response = await LuxStoreCertificatesEngine.appIDs()
+                case "deleteAppID":
+                    response = await LuxStoreCertificatesEngine.deleteAppID(request["identifier"] as? String ?? "")
                 case "repairSignIn":
                     await LuxStoreAnisetteRepair.repair()
                     response = await status()

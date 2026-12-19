@@ -144,7 +144,7 @@ final class LuxStoreEngineService: ObservableObject {
 
     // MARK: - Peticiones
 
-    private func send(_ request: [String: Any], busy: String, completion: (([String: Any]) -> Void)? = nil) {
+    func send(_ request: [String: Any], busy: String, completion: (([String: Any]) -> Void)? = nil) {
         guard let client else {
             lastError = "El motor de LuxStore no está disponible en esta instalación."
             return
@@ -239,6 +239,51 @@ final class LuxStoreEngineService: ObservableObject {
 
     func removeSource(_ identifier: String) {
         sendAndReload(["action": "removeSource", "identifier": identifier], busy: "Quitando la fuente…")
+    }
+
+    // MARK: - Archivos que entran y salen del motor
+
+    /// Carpeta compartida con el motor (donde SideStore deja widget_data.json).
+    static var sharedFolder: URL? {
+        LuxStoreSideStoreData.findDataFolder() ?? LCSharedUtils.appGroupPath()
+    }
+
+    /// Copia un archivo elegido por el usuario a LuxStoreInbox y devuelve el nombre con que quedó.
+    func stageForEngine(_ url: URL) -> String? {
+        guard let folder = LuxStoreEngineService.sharedFolder?.appendingPathComponent("LuxStoreInbox", isDirectory: true) else {
+            lastError = "No se encuentra la carpeta compartida con el motor."
+            return nil
+        }
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let name = String(UUID().uuidString.prefix(8)) + "-" + url.lastPathComponent
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: url, to: folder.appendingPathComponent(name))
+            return name
+        } catch {
+            lastError = "No se pudo preparar el archivo: \(error.localizedDescription)"
+            return nil
+        }
+    }
+
+    /// Comparte un archivo que el motor dejó en LuxStoreOutbox (y lo borra de ahí).
+    func shareFromEngine(_ fileName: String) {
+        guard let source = LuxStoreEngineService.sharedFolder?
+            .appendingPathComponent("LuxStoreOutbox").appendingPathComponent(fileName) else { return }
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
+        try? FileManager.default.removeItem(at: temp)
+        do {
+            try FileManager.default.moveItem(at: source, to: temp)
+        } catch {
+            lastError = "No se encuentra el archivo exportado: \(error.localizedDescription)"
+            return
+        }
+        let activity = UIActivityViewController(activityItems: [temp], applicationActivities: nil)
+        if let top = LuxStoreEngineService.topViewController() {
+            activity.popoverPresentationController?.sourceView = top.view
+            top.present(activity, animated: true)
+        }
     }
 
     /// Reparación del inicio de sesión (servidor fijo, configuración del servidor y adi.pb nuevo).
