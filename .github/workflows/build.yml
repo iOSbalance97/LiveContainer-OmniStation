@@ -78,8 +78,8 @@ jobs:
           OMNISTATION_TAG: ${{ vars.OMNISTATION_TAG }}
           OMNISTATION_TOKEN: ${{ secrets.OMNISTATION_TOKEN }}
           SIDESTORE_USE_NIGHTLY: ${{ vars.SIDESTORE_USE_NIGHTLY }}
-          # rama luxstore: con la variable SIDESTORE_FROM_CORE=1 usa el núcleo compilado en la release luxstore-core
-          SIDESTORE_FROM_CORE: ${{ vars.SIDESTORE_FROM_CORE }}
+          # rama luxstore: usa siempre el núcleo compilado desde LuxStoreCore (release luxstore-core)
+          SIDESTORE_FROM_CORE: '1'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           sh .github/build_github.sh
