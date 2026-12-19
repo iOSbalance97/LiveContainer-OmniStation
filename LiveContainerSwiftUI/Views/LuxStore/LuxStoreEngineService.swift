@@ -54,6 +54,9 @@ final class LuxStoreEngineService: ObservableObject {
     @Published var busyText = ""
     @Published var lastError: String? = nil
     @Published var currentPrompt: LuxStorePrompt? = nil
+    /// Progreso de la operación en curso (instalar o renovar), de 0 a 1. nil = no hay.
+    @Published var progress: Double? = nil
+    @Published var progressTitle = ""
 
     private init() {}
 
@@ -76,6 +79,18 @@ final class LuxStoreEngineService: ObservableObject {
         client.promptHandler = { [weak self] json, reply in
             DispatchQueue.main.async {
                 guard let self else { reply("{\"action\":\"cancel\"}"); return }
+                let payload = LuxStoreEngineService.decode(json)
+                // El progreso no es una pregunta: se muestra en la barra y se responde al momento.
+                if payload["kind"] as? String == "progress" {
+                    reply("{}")
+                    self.progressTitle = payload["title"] as? String ?? ""
+                    if payload["done"] as? Bool == true {
+                        self.progress = nil
+                    } else {
+                        self.progress = payload["fraction"] as? Double ?? 0
+                    }
+                    return
+                }
                 // si quedaba una pregunta sin responder, se cancela antes de mostrar la nueva
                 self.currentPrompt?.reply("{\"action\":\"cancel\"}")
                 let prompt = LuxStorePrompt(payload: LuxStoreEngineService.decode(json), reply: reply)
@@ -169,6 +184,63 @@ final class LuxStoreEngineService: ObservableObject {
         send(["action": "signIn", "appleID": appleID, "password": password], busy: "Iniciando sesión…")
     }
 
+    // MARK: - Apps y fuentes de SideStore
+
+    private func sendAndReload(_ request: [String: Any], busy: String, completion: ((Bool) -> Void)? = nil) {
+        send(request, busy: busy) { [weak self] response in
+            self?.progress = nil
+            NotificationCenter.default.post(name: .luxStoreDataChanged, object: nil)
+            completion?(response["ok"] as? Bool != false)
+        }
+    }
+
+    func refreshApp(_ bundleID: String) {
+        sendAndReload(["action": "refreshApp", "bundleID": bundleID], busy: "Renovando…")
+    }
+
+    func setActive(_ bundleID: String, active: Bool) {
+        sendAndReload(["action": "setActive", "bundleID": bundleID, "active": active],
+                      busy: active ? "Activando…" : "Desactivando…")
+    }
+
+    func deleteApp(_ bundleID: String) {
+        sendAndReload(["action": "deleteApp", "bundleID": bundleID], busy: "Borrando…")
+    }
+
+    /// Copia el IPA a la carpeta compartida (donde lo recoge el motor) y lo instala firmándolo.
+    func installIPA(from url: URL) {
+        let folder = (LuxStoreSideStoreData.findDataFolder() ?? LCSharedUtils.appGroupPath())?
+            .appendingPathComponent("LuxStoreInbox", isDirectory: true)
+        guard let folder else {
+            lastError = "No se encuentra la carpeta compartida con el motor."
+            return
+        }
+        let accessing = url.startAccessingSecurityScopedResource()
+        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+        let name = String(UUID().uuidString.prefix(8)) + "-" + url.lastPathComponent
+        let destination = folder.appendingPathComponent(name)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: url, to: destination)
+        } catch {
+            lastError = "No se pudo preparar el archivo: \(error.localizedDescription)"
+            return
+        }
+        progress = 0
+        progressTitle = "Instalando \(url.lastPathComponent)"
+        sendAndReload(["action": "installIPA", "file": name], busy: "Instalando \(url.lastPathComponent)…") { _ in
+            try? FileManager.default.removeItem(at: destination)
+        }
+    }
+
+    func addSource(_ url: String, completion: ((Bool) -> Void)? = nil) {
+        sendAndReload(["action": "addSource", "url": url], busy: "Añadiendo la fuente…", completion: completion)
+    }
+
+    func removeSource(_ identifier: String) {
+        sendAndReload(["action": "removeSource", "identifier": identifier], busy: "Quitando la fuente…")
+    }
+
     /// Reparación del inicio de sesión (servidor fijo, configuración del servidor y adi.pb nuevo).
     /// Cierra la sesión de Apple pero conserva el certificado.
     func repairSignIn() {
@@ -214,4 +286,10 @@ final class LuxStoreEngineService: ObservableObject {
         }
         return string
     }
+}
+
+
+extension Notification.Name {
+    /// Algo cambió en las apps o fuentes de SideStore: las listas de LuxStore se vuelven a leer.
+    static let luxStoreDataChanged = Notification.Name("LuxStoreDataChanged")
 }

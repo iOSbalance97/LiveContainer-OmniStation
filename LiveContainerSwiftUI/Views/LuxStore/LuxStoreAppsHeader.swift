@@ -7,12 +7,16 @@
 //
 
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct LuxStoreAppsHeader: View {
     @StateObject private var status = LuxStoreStatus()
     @StateObject private var data = LuxStoreSideStoreData()
     @State private var showDetail = false
     @State private var showInactive = false
+    @State private var showImporter = false
+    @State private var appToDelete: LuxStoreSideStoreApp? = nil
+    @ObservedObject private var engine = LuxStoreEngineService.shared
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -21,8 +25,21 @@ struct LuxStoreAppsHeader: View {
                 LuxStoreTestVariantBanner()
             }
             statusCard
+            LuxStoreActivityBanner()
             if !data.activeApps.isEmpty || !data.inactiveApps.isEmpty {
-                sectionTitle("Apps de SideStore", count: data.activeApps.count)
+                HStack {
+                    sectionTitle("Apps de SideStore", count: data.activeApps.count)
+                    if engine.isAvailable {
+                        Button {
+                            showImporter = true
+                        } label: {
+                            Label("Instalar IPA", systemImage: "plus.circle.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundColor(LuxStoreTheme.blue)
+                        }
+                        .disabled(engine.isBusy)
+                    }
+                }
                 VStack(spacing: 0) {
                     ForEach(Array(data.activeApps.enumerated()), id: \.element.id) { index, app in
                         if index > 0 { rowDivider }
@@ -64,6 +81,27 @@ struct LuxStoreAppsHeader: View {
                 status.refresh()
                 data.reload()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .luxStoreDataChanged)) { _ in
+            status.refresh()
+            data.reload()
+        }
+        .fileImporter(isPresented: $showImporter, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result {
+                engine.installIPA(from: url)
+            }
+        }
+        .alert("¿Borrar \(appToDelete.map { data.displayName(for: $0) } ?? "la app")?", isPresented: Binding(
+            get: { appToDelete != nil },
+            set: { if !$0 { appToDelete = nil } }
+        )) {
+            Button("Borrar", role: .destructive) {
+                if let app = appToDelete { engine.deleteApp(app.bundleIdentifier) }
+                appToDelete = nil
+            }
+            Button("Cancelar", role: .cancel) { appToDelete = nil }
+        } message: {
+            Text("Se desinstala del iPhone y se borran sus datos.")
         }
         .sheet(isPresented: $showDetail, onDismiss: {
             status.refresh()
@@ -187,7 +225,10 @@ struct LuxStoreAppsHeader: View {
 
     private func appRow(_ app: LuxStoreSideStoreApp, inactive: Bool) -> some View {
         Button {
-            LCUtils.openSideStore()
+            // Abre la app instalada (si está activa); las acciones están en la pulsación larga.
+            if !inactive, let url = URL(string: "\(app.bundleIdentifier)://"), UIApplication.shared.canOpenURL(url) {
+                UIApplication.shared.open(url)
+            }
         } label: {
             HStack(spacing: 14) {
                 appIcon(app)
@@ -214,15 +255,36 @@ struct LuxStoreAppsHeader: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            if engine.isAvailable {
+                let isEngine = app.bundleIdentifier == LuxStoreSideStoreData.selfBundleId
+                if !inactive {
+                    Button {
+                        engine.refreshApp(app.bundleIdentifier)
+                    } label: {
+                        Label("Renovar ahora", systemImage: "arrow.clockwise")
+                    }
+                }
+                if !isEngine {
+                    Button {
+                        engine.setActive(app.bundleIdentifier, active: inactive)
+                    } label: {
+                        if inactive {
+                            Label("Activar (ocupa un hueco de firma)", systemImage: "bolt.fill")
+                        } else {
+                            Label("Desactivar (libera un hueco)", systemImage: "moon.zzz")
+                        }
+                    }
+                    Button(role: .destructive) {
+                        appToDelete = app
+                    } label: {
+                        Label("Borrar", systemImage: "trash")
+                    }
+                }
+            }
             Button {
                 UIPasteboard.general.string = app.bundleIdentifier
             } label: {
                 Label("Copiar identificador (bundle ID)", systemImage: "doc.on.doc")
-            }
-            Button {
-                LCUtils.openSideStore()
-            } label: {
-                Label("Gestionar en SideStore", systemImage: "arrow.up.forward.app")
             }
         }
     }

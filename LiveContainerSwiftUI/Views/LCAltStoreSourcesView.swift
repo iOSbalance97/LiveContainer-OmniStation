@@ -533,6 +533,9 @@ struct LCSourcesView: View {
                             
                             if !luxData.sources.isEmpty {
                                 LuxStoreSideStoreSourcesSection(sources: luxData.sources)
+                                    .onReceive(NotificationCenter.default.publisher(for: .luxStoreDataChanged)) { _ in
+                                        luxData.reload()
+                                    }
                                     .padding(.horizontal)
                             }
                             

@@ -26,11 +26,30 @@ struct LuxStoreSourcesHeader: View {
 
 struct LuxStoreSideStoreSourcesSection: View {
     let sources: [LuxStoreSideStoreSource]
+    @ObservedObject private var engine = LuxStoreEngineService.shared
+    @State private var showAdd = false
+    @State private var newURL = ""
+    @State private var sourceToRemove: LuxStoreSideStoreSource? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            LuxStoreSourcesHeader(title: "SideStore", subtitle: "Instalan las apps firmadas en el iPhone; se gestionan en SideStore")
-                .padding(.top, 8)
+            HStack(alignment: .firstTextBaseline) {
+                LuxStoreSourcesHeader(title: "SideStore", subtitle: "Instalan las apps firmadas directamente en el iPhone")
+                if engine.isAvailable {
+                    Button {
+                        newURL = ""
+                        showAdd = true
+                    } label: {
+                        Image(systemName: "plus.circle.fill")
+                            .font(.system(size: 24))
+                            .foregroundColor(LuxStoreTheme.blue)
+                    }
+                    .disabled(engine.isBusy)
+                    .accessibilityLabel("Añadir fuente")
+                }
+            }
+            .padding(.top, 8)
+            LuxStoreActivityBanner()
             VStack(spacing: 0) {
                 ForEach(Array(sources.enumerated()), id: \.element.id) { index, source in
                     if index > 0 {
@@ -46,13 +65,59 @@ struct LuxStoreSideStoreSourcesSection: View {
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
                     .fill(Color(.secondarySystemGroupedBackground))
             )
-            Button {
-                LCUtils.openSideStore()
-            } label: {
-                Label("Gestionar fuentes en SideStore", systemImage: "arrow.up.forward.app")
-                    .font(.system(size: 15, weight: .semibold))
+        }
+        .sheet(isPresented: $showAdd) {
+            addSheet
+        }
+        .alert("¿Quitar «\(sourceToRemove?.name ?? "")»?", isPresented: Binding(
+            get: { sourceToRemove != nil },
+            set: { if !$0 { sourceToRemove = nil } }
+        )) {
+            Button("Quitar", role: .destructive) {
+                if let source = sourceToRemove { engine.removeSource(source.identifier) }
+                sourceToRemove = nil
             }
-            .padding(.horizontal, 4)
+            Button("Cancelar", role: .cancel) { sourceToRemove = nil }
+        } message: {
+            Text("Las apps que instalaste desde ella se quedan, pero dejarán de recibir actualizaciones.")
+        }
+    }
+
+    private var addSheet: some View {
+        NavigationView {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Pega la dirección de la fuente. Añade solo fuentes de confianza.")
+                    .font(.system(size: 14))
+                    .foregroundColor(.secondary)
+                TextField("https://ejemplo.com/fuente.json", text: $newURL)
+                    .keyboardType(.URL)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+                Button {
+                    if let text = UIPasteboard.general.string { newURL = text }
+                } label: {
+                    Label("Pegar", systemImage: "doc.on.clipboard")
+                }
+                Spacer()
+            }
+            .padding()
+            .navigationTitle("Añadir fuente")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancelar") { showAdd = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Añadir") {
+                        let url = newURL
+                        showAdd = false
+                        engine.addSource(url)
+                    }
+                    .disabled(newURL.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
         }
     }
 
@@ -94,6 +159,13 @@ struct LuxStoreSideStoreSourcesSection: View {
                 UIPasteboard.general.string = source.sourceURL
             } label: {
                 Label("Copiar URL de la fuente", systemImage: "doc.on.doc")
+            }
+            if engine.isAvailable {
+                Button(role: .destructive) {
+                    sourceToRemove = source
+                } label: {
+                    Label("Quitar fuente", systemImage: "trash")
+                }
             }
         }
     }

@@ -35,6 +35,22 @@ final class LuxStoreEngine: NSObject {
                     response = try await signIn(request: request, prompt: prompt)
                 case "signOut":
                     response = await signOut(request: request)
+                case "apps":
+                    response = await LuxStoreAppsEngine.listApps()
+                case "refreshApp":
+                    response = await LuxStoreAppsEngine.refreshApp(request["bundleID"] as? String ?? "", prompt: prompt)
+                case "setActive":
+                    response = await LuxStoreAppsEngine.setActive(request["bundleID"] as? String ?? "", active: request["active"] as? Bool ?? true)
+                case "deleteApp":
+                    response = await LuxStoreAppsEngine.deleteApp(request["bundleID"] as? String ?? "")
+                case "installIPA":
+                    response = await LuxStoreAppsEngine.installIPA(named: request["file"] as? String ?? "", prompt: prompt)
+                case "sources":
+                    response = await LuxStoreAppsEngine.listSources()
+                case "addSource":
+                    response = await LuxStoreAppsEngine.addSource(request["url"] as? String ?? "")
+                case "removeSource":
+                    response = await LuxStoreAppsEngine.removeSource(request["identifier"] as? String ?? "")
                 case "repairSignIn":
                     await LuxStoreAnisetteRepair.repair()
                     response = await status()
