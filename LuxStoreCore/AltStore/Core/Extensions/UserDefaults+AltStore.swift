@@ -556,7 +556,8 @@ public extension UserDefaults
             #keyPath(UserDefaults.useLocalVPN): true,
             #keyPath(UserDefaults.acceptIPv6ConnectionConfig): false,
             #keyPath(UserDefaults.isAutoRetryRemotePairingPortEnabled): true,
-            #keyPath(UserDefaults.enableEMPforWireguard): false,
+            // LuxStore: EMProxy encendido de fábrica (WireGuard es lo habitual; con LocalDevVPN se apaga en Ajustes de LuxStore)
+            #keyPath(UserDefaults.enableEMPforWireguard): true,
             #keyPath(UserDefaults.skipNonCopyableBackupFiles): true,
             
             #keyPath(UserDefaults.responseCachingDisabled): false,

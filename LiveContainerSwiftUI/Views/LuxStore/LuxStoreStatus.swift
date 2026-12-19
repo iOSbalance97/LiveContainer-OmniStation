@@ -35,7 +35,7 @@ final class LuxStoreStatus: ObservableObject {
     static var isTestVariant: Bool {
         return (Bundle.main.object(forInfoDictionaryKey: "LuxStoreVariant") as? Bool) ?? false
     }
-    static let testVariantWarning = "Versión de prueba: no inicies sesión en su SideStore. Con tu mismo Apple ID crearía otro certificado y dejarían de funcionar las apps de tu instalación buena."
+    static let testVariantWarning = "Versión de prueba: inicia sesión solo con un Apple ID distinto al de tu instalación buena. Con el mismo Apple ID crearía otro certificado y dejarían de funcionar sus apps."
 
     static let sideStoreBundleId = "com.SideStore.SideStore"
     static let emProxyKey = "enableEMPforWireguard"
@@ -155,7 +155,8 @@ final class LuxStoreStatus: ObservableObject {
         hasVPNInterface = LuxStoreStatus.vpnInterfacePresent()
         pairingFileName = LuxStoreStatus.pairingFile()
         hasPairingFile = pairingFileName != nil
-        emProxyEnabled = LuxStoreStatus.sideStoreDefaults()?.bool(forKey: LuxStoreStatus.emProxyKey) ?? false
+        // el núcleo de LuxStore trae EMProxy encendido de fábrica: sin ajuste guardado, cuenta como encendido
+        emProxyEnabled = (LuxStoreStatus.sideStoreDefaults()?.object(forKey: LuxStoreStatus.emProxyKey) as? Bool) ?? true
         if let raw = UserDefaults.standard.string(forKey: LuxStoreStatus.vpnKindKey) {
             vpnKind = LuxStoreVPNKind(rawValue: raw)
         } else {

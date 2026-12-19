@@ -16,10 +16,14 @@ __attribute__((swift_attr("@Sendable")))
 - (void)finishedLaunching;
 - (void)addNotificationRequest:(UNNotificationRequest*)request;
 - (void)removePendingNotificationRequestsWithIdentifiers:(NSArray<NSString*>*)identifiers;
+// LuxStore: el motor (SideStore oculta) pregunta a la interfaz; pregunta y respuesta en JSON
+- (void)luxStorePrompt:(NSString* _Nonnull)requestJSON reply:(void (^ _Nonnull)(NSString* _Nonnull replyJSON))reply;
 @end
 
 @protocol RefreshClient
 - (void)refreshAllAppsWithIdentifier:(NSString*)identifier mangledTypeName:(NSString *)mangledTypeName;
+// LuxStore: la interfaz pide algo al motor (estado, iniciar o cerrar sesión...); JSON en los dos sentidos
+- (void)luxStoreRequest:(NSString* _Nonnull)requestJSON reply:(void (^ _Nonnull)(NSString* _Nonnull responseJSON))reply;
 @end
 
 @interface LiveProcessSideStoreHandler : NSObject

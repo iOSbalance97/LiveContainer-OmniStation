@@ -10,6 +10,13 @@
 #include "../LiveContainer/LCSharedUtils.h"
 @import UIKit;
 
+// LuxStore: motor escrito en Swift dentro de nuestro SideStore
+@interface NSObject(LuxStoreEngineSwift)
++ (void)handleRequest:(NSString*)requestJSON
+               prompt:(void (^)(NSString* question, void (^answer)(NSString* replyJSON)))prompt
+           completion:(void (^)(NSString* responseJSON))completion;
+@end
+
 @interface SideStoreClient(Swift)
 - (void)performRefreshForRealWithIdentifier:(NSString*)identifier
                             mangledTypeName:(NSString*)mangledTypeName
@@ -65,6 +72,25 @@ void installSideStoreHooks(void);
         return;
     }
     [self performRefreshForRealWithIdentifier:identifier mangledTypeName:mangledTypeName server:handler.server];
+}
+
+// LuxStore: reenvía la petición al motor que vive en nuestro SideStore (LuxStoreEngine.swift)
+- (void)luxStoreRequest:(NSString*)requestJSON reply:(void (^)(NSString* responseJSON))reply {
+    Class engine = NSClassFromString(@"LuxStoreEngine");
+    if(!handler || !engine || ![engine respondsToSelector:@selector(handleRequest:prompt:completion:)]) {
+        reply(@"{\"ok\":false,\"error\":\"El motor de LuxStore no está disponible en esta SideStore\"}");
+        return;
+    }
+    NSObject<RefreshServer>* server = handler.server;
+    [(id)engine handleRequest:requestJSON
+                       prompt:^(NSString* question, void (^answer)(NSString*)) {
+        [server luxStorePrompt:question reply:^(NSString* replyJSON) {
+            answer(replyJSON ?: @"{}");
+        }];
+    }
+                   completion:^(NSString* responseJSON) {
+        reply(responseJSON ?: @"{}");
+    }];
 }
 
 @end

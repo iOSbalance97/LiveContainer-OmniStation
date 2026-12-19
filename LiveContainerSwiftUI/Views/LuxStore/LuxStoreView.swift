@@ -24,6 +24,13 @@ enum LuxStoreTheme {
         }
     }
 
+    /// Borde de metal cepillado, como el marco del icono.
+    static let metalBorder = LinearGradient(
+        colors: [Color.white.opacity(0.55), silver.opacity(0.18), Color.white.opacity(0.40), silver.opacity(0.15)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
     static let silverGradient = LinearGradient(
         colors: [Color.white, silver, silverDim],
         startPoint: .topLeading,
@@ -33,6 +40,8 @@ enum LuxStoreTheme {
 
 struct LuxStoreView: View {
     @StateObject private var status = LuxStoreStatus()
+    @ObservedObject private var engine = LuxStoreEngineService.shared
+    @State private var renewMessage: String? = nil
     @Environment(\.scenePhase) private var scenePhase
 
     // Se usa dentro de una navegación: como detalle de la tarjeta de la pestaña Apps (hoja)
@@ -45,6 +54,7 @@ struct LuxStoreView: View {
                     header
                     ring
                     actions
+                    accountLink
                     vpnChooser
                     checksCard
                     footer
@@ -142,21 +152,68 @@ struct LuxStoreView: View {
     @ViewBuilder
     private var actions: some View {
         if LuxStoreStatus.isTestVariant {
-            // en la variante de prueba no se abre SideStore desde aquí: no debe iniciar sesión
             LuxStoreTestVariantBanner()
-        } else {
-            renewButton
         }
+        renewButton
+        if let renewMessage {
+            Text(renewMessage)
+                .font(.system(size: 13))
+                .foregroundColor(LuxStoreTheme.silverDim)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    // Cuenta de Apple, integrada (sin entrar en SideStore)
+    private var accountLink: some View {
+        NavigationLink {
+            LuxStoreAccountView()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: engine.account.signedIn ? "person.crop.circle.fill.badge.checkmark" : "person.crop.circle.badge.plus")
+                    .font(.system(size: 26))
+                    .foregroundColor(engine.account.signedIn ? LuxStoreTheme.blue : LuxStoreTheme.silver)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Cuenta de Apple")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text(engine.account.signedIn ? engine.account.appleID : "Iniciar sesión")
+                        .font(.system(size: 13))
+                        .foregroundColor(LuxStoreTheme.silverDim)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(LuxStoreTheme.silverDim)
+            }
+            .luxCard()
+        }
+        .buttonStyle(.plain)
     }
 
     private var renewButton: some View {
         Button {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            LCUtils.openSideStore()
+            if engine.isAvailable {
+                // renovar con el motor, sin abrir SideStore
+                renewMessage = nil
+                engine.refreshAll { error in
+                    renewMessage = error == nil ? "Apps renovadas." : "No se pudo renovar: \(error ?? "")"
+                    status.refresh()
+                }
+            } else {
+                LCUtils.openSideStore()
+            }
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: "arrow.triangle.2.circlepath")
-                Text("Renovar ahora")
+                if engine.isBusy {
+                    ProgressView()
+                        .tint(.white)
+                } else {
+                    Image(systemName: "arrow.triangle.2.circlepath")
+                }
+                Text(engine.isBusy ? engine.busyText : "Renovar ahora")
             }
             .font(.system(size: 17, weight: .semibold))
             .foregroundColor(.white)
@@ -168,6 +225,7 @@ struct LuxStoreView: View {
             )
             .shadow(color: LuxStoreTheme.blue.opacity(0.35), radius: 12, y: 4)
         }
+        .disabled(engine.isBusy)
     }
 
     private var vpnChooser: some View {
@@ -275,5 +333,30 @@ struct LuxStoreView: View {
             .font(.system(size: 12))
             .foregroundColor(LuxStoreTheme.silverDim.opacity(0.8))
             .padding(.top, 4)
+    }
+}
+
+/// Tarjeta oscura con borde metálico, el estilo base de toda LuxStore.
+struct LuxCardModifier: ViewModifier {
+    var padding: CGFloat = 16
+    var cornerRadius: CGFloat = 22
+
+    func body(content: Content) -> some View {
+        content
+            .padding(padding)
+            .background(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .fill(LuxStoreTheme.card)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                    .stroke(LuxStoreTheme.metalBorder, lineWidth: 1)
+            )
+    }
+}
+
+extension View {
+    func luxCard(padding: CGFloat = 16, cornerRadius: CGFloat = 22) -> some View {
+        modifier(LuxCardModifier(padding: padding, cornerRadius: cornerRadius))
     }
 }

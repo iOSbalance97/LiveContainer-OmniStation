@@ -88,6 +88,18 @@ class RefreshHandler: NSObject, RefreshServer {
             throw NSError(domain: "SideStore", code: 1, userInfo: [NSLocalizedDescriptionKey: "Another refresh task is in progress."])
         }
         
+        try await ensureSideStoreRunning()
+        self.client?.refreshAllApps(withIdentifier: identifier, mangledTypeName: mangledName)
+        
+        try await withUnsafeThrowingContinuation { c in
+            self.c = c
+        }
+        
+    }
+    
+    /// Arranca la SideStore integrada oculta (LiveProcess) si no está en marcha y espera a que conecte.
+    /// LuxStore: separado de startRefresh para que el motor de LuxStore lo use también.
+    func ensureSideStoreRunning() async throws {
         if listener == nil {
             guard let listener = startAnonymousListener(self) else {
                 return
@@ -152,12 +164,6 @@ class RefreshHandler: NSObject, RefreshServer {
                 }
             }
         }
-        self.client?.refreshAllApps(withIdentifier: identifier, mangledTypeName: mangledName)
-        
-        try await withUnsafeThrowingContinuation { c in
-            self.c = c
-        }
-        
     }
     
     func updateProgress(_ value: Double) {
@@ -195,5 +201,68 @@ class RefreshHandler: NSObject, RefreshServer {
     func removePendingNotificationRequests(withIdentifiers identifiers: [String]) {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
     }
+
+    // LuxStore: el motor pregunta (contraseña, código, certificados...) y la interfaz responde
+    func luxStorePrompt(_ requestJSON: String, reply: @escaping (String) -> Void) {
+        guard let handler = LuxStoreEngineClient.shared.promptHandler else {
+            reply("{\"action\":\"cancel\"}")
+            return
+        }
+        DispatchQueue.main.async {
+            handler(requestJSON, reply)
+        }
+    }
     
+}
+
+
+/// LuxStore: puerta de la interfaz hacia el motor (SideStore oculta en LiveProcess).
+/// La interfaz (LiveContainerSwiftUI) la usa por nombre, porque este módulo solo existe con SideStore.
+@objc(LuxStoreEngineClient)
+public class LuxStoreEngineClient: NSObject {
+    @objc public static let shared = LuxStoreEngineClient()
+
+    /// La interfaz la asigna para responder a las preguntas del motor.
+    @objc public var promptHandler: ((String, @escaping (String) -> Void) -> Void)?
+
+    /// Renueva todas las apps con la SideStore oculta, como el atajo «Refresh All Apps».
+    /// Devuelve nil si ha ido bien o el texto del error.
+    @objc public func refreshAll(completion: @escaping (String?) -> Void) {
+        Task {
+            var failure: String? = nil
+            do {
+                try await RefreshHandler.shared.startRefresh(identifier: "RefreshAllIntent", mangledName: "9SideStore20RefreshAllAppsIntentV")
+            } catch {
+                failure = error.localizedDescription
+            }
+            let result = failure
+            DispatchQueue.main.async {
+                completion(result)
+            }
+        }
+    }
+
+    /// Envía una petición JSON al motor y devuelve la respuesta JSON en el hilo principal.
+    @objc public func send(_ requestJSON: String, completion: @escaping (String) -> Void) {
+        Task {
+            var response = "{\"ok\":false,\"error\":\"No se pudo arrancar el motor\"}"
+            do {
+                try await RefreshHandler.shared.ensureSideStoreRunning()
+                if let client = RefreshHandler.shared.client {
+                    response = await withCheckedContinuation { continuation in
+                        client.luxStoreRequest(requestJSON) { reply in
+                            continuation.resume(returning: reply)
+                        }
+                    }
+                }
+            } catch {
+                let message = error.localizedDescription.replacingOccurrences(of: "\"", with: "'")
+                response = "{\"ok\":false,\"error\":\"\(message)\"}"
+            }
+            let final = response
+            DispatchQueue.main.async {
+                completion(final)
+            }
+        }
+    }
 }
