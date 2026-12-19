@@ -145,4 +145,6 @@ jobs:
             cp "${{ needs.build.outputs.artifact2 }}" LuxStore.ipa
             cp "${{ needs.build.outputs.artifact }}" LuxStore-sin-SideStore.ipa
             gh release upload "$TAG" LuxStore.ipa LuxStore-sin-SideStore.ipa --repo "$REPO" --clobber
+            gh release delete-asset "$TAG" "${{ needs.build.outputs.artifact2 }}" --repo "$REPO" -y || true
+            gh release delete-asset "$TAG" "${{ needs.build.outputs.artifact }}" --repo "$REPO" -y || true
           fi
