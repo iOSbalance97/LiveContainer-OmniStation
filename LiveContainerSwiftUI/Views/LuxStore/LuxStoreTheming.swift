@@ -16,9 +16,7 @@ enum LuxStoreAppearance {
         let silverDim = UIColor(red: 0.55, green: 0.58, blue: 0.63, alpha: 1)
 
         let nav = UINavigationBarAppearance()
-        nav.configureWithOpaqueBackground()
-        nav.backgroundColor = UIColor.black
-        nav.shadowColor = UIColor.white.withAlphaComponent(0.06)
+        nav.configureWithTransparentBackground()
         nav.titleTextAttributes = [.foregroundColor: silver, .font: UIFont.systemFont(ofSize: 17, weight: .semibold)]
         nav.largeTitleTextAttributes = [.foregroundColor: silver, .font: UIFont.systemFont(ofSize: 34, weight: .bold)]
         let scrolled = UINavigationBarAppearance()
@@ -46,9 +44,9 @@ enum LuxStoreAppearance {
         UITabBar.appearance().scrollEdgeAppearance = tab
         UITabBar.appearance().tintColor = blue
 
-        // Fondo negro en listas y formularios (Ajustes, Fuentes…)
-        UITableView.appearance().backgroundColor = .black
-        UICollectionView.appearance(whenContainedInInstancesOf: [UINavigationController.self]).backgroundColor = .black
+        // Las listas quedan transparentes (se ve la aurora); las celdas, cristal oscuro
+        UITableView.appearance().backgroundColor = .clear
+        UITableViewCell.appearance().backgroundColor = UIColor(white: 1, alpha: 0.06)
         UISwitch.appearance().onTintColor = blue
     }
 }
@@ -94,10 +92,10 @@ struct LuxStoreDock: View {
                     .background {
                         if selected {
                             Capsule()
-                                .fill(LinearGradient(colors: [LuxStoreTheme.blue.opacity(0.55), LuxStoreTheme.blue.opacity(0.25)],
+                                .fill(LinearGradient(colors: [LuxStoreTheme.blue.opacity(0.6), LuxStoreTheme.blue.opacity(0.22)],
                                                      startPoint: .top, endPoint: .bottom))
-                                .overlay(Capsule().stroke(LuxStoreTheme.blue.opacity(0.8), lineWidth: 1))
-                                .shadow(color: LuxStoreTheme.blue.opacity(0.55), radius: 10)
+                                .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 0.8))
+                                .shadow(color: LuxStoreTheme.blue.opacity(0.65), radius: 12)
                                 .matchedGeometryEffect(id: "glow", in: glow)
                         }
                     }
@@ -109,14 +107,9 @@ struct LuxStoreDock: View {
             }
         }
         .padding(6)
-        .background(
-            Capsule()
-                .fill(.ultraThinMaterial)
-                .environment(\.colorScheme, .dark)
-                .overlay(Capsule().fill(Color.black.opacity(0.55)))
-        )
-        .overlay(Capsule().stroke(LuxStoreTheme.metalBorder, lineWidth: 1))
-        .shadow(color: .black.opacity(0.6), radius: 18, y: 8)
+        // Liquid Glass (iOS 26) o cristal translúcido en versiones anteriores
+        .luxGlass(Capsule(), interactive: true)
+        .shadow(color: .black.opacity(0.45), radius: 18, y: 8)
         .padding(.horizontal, 18)
     }
 }

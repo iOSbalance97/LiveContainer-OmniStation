@@ -30,47 +30,47 @@ struct LuxStoreAppsHeader: View {
             }
             LuxStoreActivityBanner()
             if !data.activeApps.isEmpty || !data.inactiveApps.isEmpty {
-                HStack {
-                    sectionTitle("Apps del iPhone", count: data.activeApps.count)
+                HStack(alignment: .center) {
+                    LuxSectionTitle(title: "En tu iPhone", subtitle: "\(data.activeApps.count) activas · mantén pulsada para más")
                     if engine.isAvailable {
                         Button {
                             showImporter = true
                         } label: {
-                            Label("Instalar IPA", systemImage: "plus.circle.fill")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundColor(LuxStoreTheme.blue)
+                            Image(systemName: "plus")
+                                .font(.system(size: 17, weight: .bold))
+                                .foregroundColor(.white)
+                                .frame(width: 40, height: 40)
+                                .luxGlass(Circle(), tint: LuxStoreTheme.blue, interactive: true)
                         }
                         .disabled(engine.isBusy)
+                        .accessibilityLabel("Instalar IPA")
                     }
                 }
-                VStack(spacing: 0) {
-                    ForEach(Array(data.activeApps.enumerated()), id: \.element.id) { index, app in
-                        if index > 0 { rowDivider }
-                        appRow(app, inactive: false)
-                    }
-                    if !data.inactiveApps.isEmpty {
-                        if !data.activeApps.isEmpty { rowDivider }
-                        inactiveToggle
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 12) {
+                        ForEach(data.activeApps) { app in
+                            appTile(app, inactive: false)
+                        }
                         if showInactive {
                             ForEach(data.inactiveApps) { app in
-                                rowDivider
-                                appRow(app, inactive: true)
+                                appTile(app, inactive: true)
                             }
                         }
+                        if !data.inactiveApps.isEmpty {
+                            inactiveToggle
+                        }
                     }
+                    .padding(.vertical, 6)
+                    .padding(.horizontal, 2)
                 }
-                .background(
-                    RoundedRectangle(cornerRadius: 18, style: .continuous)
-                        .fill(Color(.secondarySystemGroupedBackground))
-                )
                 if let lastUpdated = data.lastUpdated {
                     Text("Actualizado \(LuxStoreAppsHeader.relative(lastUpdated))")
                         .font(.system(size: 12))
-                        .foregroundColor(.secondary)
+                        .foregroundColor(LuxStoreTheme.silverDim)
                         .padding(.horizontal, 4)
                 }
             }
-            sectionTitle("Apps dentro de LuxStore", count: nil)
+            LuxSectionTitle(title: "Dentro de LuxStore", subtitle: "Se abren aquí, sin instalarse")
                 .padding(.top, 6)
         }
         .padding(.horizontal)
@@ -123,54 +123,51 @@ struct LuxStoreAppsHeader: View {
 
     // MARK: - Tarjeta de estado
 
+    /// Tarjeta principal de Inicio: anillo de días grande en cristal tintado según el estado.
     private var statusCard: some View {
         let accent = LuxStoreTheme.color(for: status.signatureState)
         return Button {
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
             showDetail = true
         } label: {
-            HStack(spacing: 16) {
+            HStack(spacing: 18) {
                 ZStack {
-                    Circle()
-                        .stroke(LuxStoreTheme.silver.opacity(0.12), lineWidth: 6)
+                    Circle().stroke(Color.white.opacity(0.08), lineWidth: 9)
                     Circle()
                         .trim(from: 0, to: status.ringFraction)
-                        .stroke(accent, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                        .stroke(AngularGradient(colors: [accent.opacity(0.35), accent, .white.opacity(0.95)], center: .center),
+                                style: StrokeStyle(lineWidth: 9, lineCap: .round))
                         .rotationEffect(.degrees(-90))
+                        .shadow(color: accent.opacity(0.75), radius: 12)
                     VStack(spacing: 0) {
                         Text(status.remainingText)
-                            .font(.system(size: 20, weight: .semibold, design: .rounded))
+                            .font(.system(size: 34, weight: .bold, design: .rounded))
                             .foregroundColor(.white)
                         Text(status.remainingUnit)
-                            .font(.system(size: 9, weight: .medium))
+                            .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(LuxStoreTheme.silverDim)
                     }
                 }
-                .frame(width: 62, height: 62)
+                .frame(width: 104, height: 104)
 
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("LuxStore")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(LuxStoreTheme.silverGradient)
+                VStack(alignment: .leading, spacing: 8) {
                     Text(status.headline)
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 20, weight: .bold))
                         .foregroundColor(.white)
                         .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    HStack(spacing: 6) {
+                        Circle().fill(accent).frame(width: 7, height: 7)
+                            .shadow(color: accent, radius: 4)
+                        Text("Ver estado y renovar")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundColor(LuxStoreTheme.silver)
+                    }
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundColor(LuxStoreTheme.silverDim)
             }
-            .padding(16)
-            .background(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(LuxStoreTheme.black)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .stroke(accent.opacity(0.35), lineWidth: 1)
-            )
+            .padding(20)
+            .luxGlassCard(cornerRadius: 32, tint: accent, interactive: true)
         }
         .buttonStyle(.plain)
     }
@@ -199,31 +196,57 @@ struct LuxStoreAppsHeader: View {
 
     private var inactiveToggle: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.25)) {
+            withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
                 showInactive.toggle()
             }
         } label: {
-            HStack {
-                Image(systemName: "moon.zzz.fill")
-                    .foregroundColor(.secondary)
-                    .frame(width: 42)
-                Text("Inactivas")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(.primary)
-                Text("\(data.inactiveApps.count)")
-                    .font(.system(size: 15))
-                    .foregroundColor(.secondary)
-                Spacer()
-                Image(systemName: "chevron.down")
+            VStack(spacing: 10) {
+                Image(systemName: showInactive ? "chevron.left.circle.fill" : "moon.zzz.fill")
+                    .font(.system(size: 26))
+                    .foregroundColor(LuxStoreTheme.silver)
+                    .frame(width: 58, height: 58)
+                Text(showInactive ? "Ocultar" : "Inactivas")
                     .font(.system(size: 13, weight: .semibold))
-                    .foregroundColor(.secondary)
-                    .rotationEffect(.degrees(showInactive ? 180 : 0))
+                    .foregroundColor(.white)
+                Text("\(data.inactiveApps.count)")
+                    .font(.system(size: 11))
+                    .foregroundColor(LuxStoreTheme.silverDim)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .contentShape(Rectangle())
+            .frame(width: 104, height: 150)
+            .luxGlassCard(cornerRadius: 26, interactive: true)
         }
         .buttonStyle(.plain)
+    }
+
+    /// Baldosa de cristal de una app instalada en el iPhone: icono grande, nombre y días.
+    private func appTile(_ app: LuxStoreSideStoreApp, inactive: Bool) -> some View {
+        let color = inactive ? LuxStoreTheme.silverDim : LuxStoreAppsHeader.expiryColor(app)
+        return VStack(spacing: 8) {
+            appIcon(app, size: 58)
+                .opacity(inactive ? 0.45 : 1)
+                .shadow(color: color.opacity(inactive ? 0 : 0.45), radius: 10)
+            Text(data.displayName(for: app))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundColor(.white)
+                .lineLimit(1)
+            Text(inactive ? "Inactiva" : LuxStoreAppsHeader.shortExpiry(app))
+                .font(.system(size: 11, weight: .bold, design: .rounded))
+                .foregroundColor(color)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(Capsule().fill(color.opacity(0.15)))
+        }
+        .frame(width: 104, height: 150)
+        .luxGlassCard(cornerRadius: 26, interactive: true)
+        .contentShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .contextMenu { appMenu(app, inactive: inactive) }
+    }
+
+    static func shortExpiry(_ app: LuxStoreSideStoreApp) -> String {
+        let seconds = app.secondsLeft
+        if seconds <= 0 { return "Caducada" }
+        if seconds >= 86400 { return "\(Int((seconds / 86400).rounded(.up))) d" }
+        return "\(max(1, Int(seconds / 3600))) h"
     }
 
     private func appRow(_ app: LuxStoreSideStoreApp, inactive: Bool) -> some View {
@@ -257,7 +280,11 @@ struct LuxStoreAppsHeader: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contextMenu {
+        .contextMenu { appMenu(app, inactive: inactive) }
+    }
+
+    @ViewBuilder
+    private func appMenu(_ app: LuxStoreSideStoreApp, inactive: Bool) -> some View {
             if engine.isAvailable {
                 let isEngine = app.bundleIdentifier == LuxStoreSideStoreData.selfBundleId
                 if !inactive {
@@ -289,24 +316,24 @@ struct LuxStoreAppsHeader: View {
             } label: {
                 Label("Copiar identificador (bundle ID)", systemImage: "doc.on.doc")
             }
-        }
     }
 
     @ViewBuilder
-    private func appIcon(_ app: LuxStoreSideStoreApp) -> some View {
+    private func appIcon(_ app: LuxStoreSideStoreApp, size: CGFloat = 42) -> some View {
+        let radius = size * 0.24
         if let image = data.icon(for: app) {
             Image(uiImage: image)
                 .resizable()
-                .frame(width: 42, height: 42)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .frame(width: size, height: size)
+                .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
         } else {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(Color(.tertiarySystemFill))
-                .frame(width: 42, height: 42)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
+                .fill(Color.white.opacity(0.08))
+                .frame(width: size, height: size)
                 .overlay(
                     Text(String(data.displayName(for: app).prefix(1)))
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundColor(.secondary)
+                        .font(.system(size: size * 0.42, weight: .semibold))
+                        .foregroundColor(LuxStoreTheme.silver)
                 )
         }
     }

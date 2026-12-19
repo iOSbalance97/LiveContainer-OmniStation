@@ -13,14 +13,7 @@ struct LuxStoreSourcesHeader: View {
     let subtitle: String
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title)
-                .font(.system(.title2).bold())
-            Text(subtitle)
-                .font(.system(size: 13))
-                .foregroundColor(.secondary)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        LuxSectionTitle(title: title, subtitle: subtitle)
     }
 }
 
@@ -34,7 +27,7 @@ struct LuxStoreSideStoreSourcesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                LuxStoreSourcesHeader(title: "Fuentes para el iPhone", subtitle: "Sus apps se firman y se instalan en la pantalla de inicio")
+                LuxStoreSourcesHeader(title: "Para tu iPhone", subtitle: "Sus apps se firman y se instalan en la pantalla de inicio")
                 if engine.isAvailable {
                     Button {
                         newURL = ""
@@ -61,10 +54,7 @@ struct LuxStoreSideStoreSourcesSection: View {
                     row(source)
                 }
             }
-            .background(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .fill(Color(.secondarySystemGroupedBackground))
-            )
+            .luxGlassCard(cornerRadius: 24)
         }
         .sheet(isPresented: $showAdd) {
             addSheet

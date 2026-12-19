@@ -12,6 +12,7 @@ final class LCAppBannerRootView: UIView {
     let runControl = LCAppBannerRunControl()
 
     private let visualBackgroundView = UIView()
+    private let glassView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterialDark))
     private let iconImageView = UIImageView()
     private let nameLabel = UILabel()
     private let versionLabel = UILabel()
@@ -52,7 +53,7 @@ final class LCAppBannerRootView: UIView {
     private func setupView() {
         isOpaque = false
         backgroundColor = .clear
-        layer.cornerRadius = 22
+        layer.cornerRadius = 26
         layer.cornerCurve = .continuous
         clipsToBounds = true
         // LuxStore: tarjeta oscura con borde metálico
@@ -103,12 +104,20 @@ final class LCAppBannerRootView: UIView {
         detailStack.isAccessibilityElement = true
 
         runControl.translatesAutoresizingMaskIntoConstraints = false
+        // LuxStore: cristal (desenfoque oscuro) bajo el tinte de la app
+        glassView.translatesAutoresizingMaskIntoConstraints = false
+        glassView.isUserInteractionEnabled = false
+        addSubview(glassView)
         addSubview(visualBackgroundView)
         addSubview(iconImageView)
         addSubview(detailStack)
         addSubview(runControl)
 
         NSLayoutConstraint.activate([
+            glassView.leadingAnchor.constraint(equalTo: leadingAnchor),
+            glassView.trailingAnchor.constraint(equalTo: trailingAnchor),
+            glassView.topAnchor.constraint(equalTo: topAnchor),
+            glassView.bottomAnchor.constraint(equalTo: bottomAnchor),
             visualBackgroundView.leadingAnchor.constraint(equalTo: leadingAnchor),
             visualBackgroundView.trailingAnchor.constraint(equalTo: trailingAnchor),
             visualBackgroundView.topAnchor.constraint(equalTo: topAnchor),
@@ -169,11 +178,10 @@ final class LCAppBannerRootView: UIView {
         bit32Badge.isHidden = !model.uiIs32bit
         bit32Badge.backgroundColor = UIColor(named: "32BitBadgeColor") ?? .systemBlue
 
-        // LuxStore: fondo casi negro con un toque del color de la app (si está activado)
-        let luxCard = UIColor(red: 0.07, green: 0.075, blue: 0.09, alpha: 1)
+        // LuxStore: cristal con un velo del color de la app (si está activado)
         visualBackgroundView.backgroundColor = dynamicColors
-            ? Self.blend(luxCard, mainColor, amount: 0.28)
-            : luxCard
+            ? mainColor.withAlphaComponent(0.20)
+            : UIColor(white: 1, alpha: 0.04)
         runControl.update(
             color: accentColor,
             isSigning: model.isSigningInProgress,

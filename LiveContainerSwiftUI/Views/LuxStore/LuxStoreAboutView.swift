@@ -34,7 +34,7 @@ struct LuxStoreAboutView: View {
 
     var body: some View {
         ZStack {
-            LuxStoreTheme.black.ignoresSafeArea()
+            LuxStoreBackdrop().ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     VStack(alignment: .leading, spacing: 6) {

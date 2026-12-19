@@ -16,7 +16,7 @@ struct LuxStoreAccountView: View {
 
     var body: some View {
         ZStack {
-            LuxStoreTheme.black.ignoresSafeArea()
+            LuxStoreBackdrop().ignoresSafeArea()
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     if LuxStoreStatus.isTestVariant {

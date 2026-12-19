@@ -512,7 +512,7 @@ struct LCSourcesView: View {
                     ScrollView {
                         LazyVStack(spacing: 16) {
                             if !luxData.sources.isEmpty {
-                                LuxStoreSourcesHeader(title: "Fuentes para LuxStore", subtitle: "Sus apps se instalan dentro de LuxStore")
+                                LuxStoreSourcesHeader(title: "Para LuxStore", subtitle: "Sus apps se instalan dentro de LuxStore")
                                     .padding(.horizontal)
                             }
                             ForEach(viewModel.sources, id: \.id) { item in
@@ -554,6 +554,7 @@ struct LCSourcesView: View {
                     }
                 }
             }
+            .luxBackdrop()
             .navigationTitle("lc.tabView.sources".loc)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -927,10 +928,7 @@ private struct AltStoreSourceSectionView: View {
                         .font(.footnote)
                 }
                 .padding()
-                .background(
-                    RoundedRectangle(cornerRadius: 18)
-                        .fill(Color(uiColor: UIColor.secondarySystemBackground))
-                )
+                .luxGlassCard(cornerRadius: 20)
             } else if let source = item.source, isExpanded || isFiltering {
                 VStack(spacing: 12) {
                     ForEach(filteredApps[0..<min(50, filteredApps.count)]) { app in
@@ -1056,10 +1054,12 @@ private struct LCSourceAppBanner: View {
         }
         .padding()
         .frame(height: 88)
+        // LuxStore: cristal con un velo del color de la app
         .background {
-            RoundedRectangle(cornerSize: CGSize(width: 22, height: 22))
-                .fill(backgroundColor)
+            RoundedRectangle(cornerRadius: 24, style: .continuous)
+                .fill(dynamicColors ? primaryColor.opacity(0.18) : Color.white.opacity(0.03))
         }
+        .luxGlassCard(cornerRadius: 24)
     }
 }
 

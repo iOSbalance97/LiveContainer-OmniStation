@@ -81,28 +81,9 @@ struct LCSettingsView: View {
         _store = State(initialValue: LCUtils.store())
     }
     
-    var body: some View {
-        NavigationView {
+    /// Todos los ajustes de siempre, ahora detrás de la pantalla de inicio de Ajustes de LuxStore.
+    var allSettingsForm: some View {
             Form {
-                // LuxStore: todos los ajustes de LuxStore en un solo sitio
-                if sharedModel.multiLCStatus != 2 && UserDefaults.sideStoreExist() {
-                    Section {
-                        NavigationLink {
-                            LuxStoreView()
-                        } label: {
-                            Label("Ajustes de LuxStore", systemImage: "seal.fill")
-                        }
-                        Button {
-                            LCUtils.openSideStore()
-                        } label: {
-                            Label("Ajustes avanzados del motor", systemImage: "gearshape.2")
-                        }
-                    } header: {
-                        Text("LuxStore")
-                    } footer: {
-                        Text("Firma, VPN y servidor de WireGuard (EMProxy), emparejamiento y renovación. Los ajustes avanzados abren el motor de firma.")
-                    }
-                }
                 if sharedModel.multiLCStatus != 2 {
                     Section{
                         if !certificateDataFound {
@@ -406,7 +387,8 @@ struct LCSettingsView: View {
                     }
                 }
             }
-            .navigationBarTitle("lc.tabView.settings".loc)
+            .luxBackdrop()
+            .navigationBarTitle("Todos los ajustes")
             .alert("lc.common.error".loc, isPresented: $errorShow){
             } message: {
                 Text(errorInfo)
@@ -471,6 +453,14 @@ struct LCSettingsView: View {
                     certificateImportPasswordAlert.show = false
                 }
             )
+    }
+
+    var body: some View {
+        NavigationView {
+            LuxStoreSettingsHome(showsEngine: sharedModel.multiLCStatus != 2 && UserDefaults.sideStoreExist(),
+                                 showsStorage: sharedModel.multiLCStatus != 2) {
+                allSettingsForm
+            }
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .onAppear() {

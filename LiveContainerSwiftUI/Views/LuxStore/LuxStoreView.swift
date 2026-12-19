@@ -48,7 +48,7 @@ struct LuxStoreView: View {
     // y como «Ajustes de LuxStore» en los Ajustes de LiveContainer.
     var body: some View {
         ZStack {
-            LuxStoreTheme.black.ignoresSafeArea()
+            LuxStoreBackdrop().ignoresSafeArea()
             ScrollView {
                 VStack(spacing: 22) {
                     header
@@ -453,16 +453,10 @@ struct LuxCardModifier: ViewModifier {
     var cornerRadius: CGFloat = 22
 
     func body(content: Content) -> some View {
+        // LuxStore: todas las tarjetas son cristal (Liquid Glass en iOS 26)
         content
             .padding(padding)
-            .background(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(LuxStoreTheme.card)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .stroke(LuxStoreTheme.metalBorder, lineWidth: 1)
-            )
+            .luxGlassCard(cornerRadius: cornerRadius)
     }
 }
 
