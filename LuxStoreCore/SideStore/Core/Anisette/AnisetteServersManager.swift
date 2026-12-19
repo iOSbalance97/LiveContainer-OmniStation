@@ -132,7 +132,16 @@ public actor AnisetteServersManager {
         }
         if getActiveServerURLs().isEmpty {
             debugLog("[LuxStore] Se usa el servidor anisette oficial de SideStore como respaldo")
-            saveLocalServers([AnisetteServerItem(name: "SideStore", address: AppConstants.Anisette.Servers.defaultServerURL)])
+            // Copia de la lista oficial (19-12-2026), por si el catálogo servers.sidestore.io está caído.
+            saveLocalServers([
+                AnisetteServerItem(name: "SideStore", address: AppConstants.Anisette.Servers.defaultServerURL),
+                AnisetteServerItem(name: "SideStore (New)", address: "https://new.ani.sidestore.io"),
+                AnisetteServerItem(name: "SideStore (.app)", address: "https://ani.sidestore.app"),
+                AnisetteServerItem(name: "SideStore (.zip)", address: "https://ani.sidestore.zip"),
+                AnisetteServerItem(name: "SideStore (.xyz)", address: "https://ani.846969.xyz"),
+                AnisetteServerItem(name: "jkcoxson", address: "https://mac-ani.jkcoxson.com"),
+                AnisetteServerItem(name: "Lill q", address: "https://anisette.lillq.me")
+            ])
         }
     }
 
