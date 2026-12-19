@@ -68,10 +68,16 @@ struct LuxStoreView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             status.refresh()
+            if engine.isAvailable && !engine.isBusy {
+                engine.refreshStatus()
+            }
         }
         .onChange(of: scenePhase) { phase in
             if phase == .active {
                 status.refresh()
+                if engine.isAvailable && !engine.isBusy {
+                    engine.refreshStatus()
+                }
             }
         }
     }

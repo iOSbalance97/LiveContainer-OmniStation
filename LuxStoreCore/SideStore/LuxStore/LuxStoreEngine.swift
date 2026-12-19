@@ -35,6 +35,9 @@ final class LuxStoreEngine: NSObject {
                     response = try await signIn(request: request, prompt: prompt)
                 case "signOut":
                     response = await signOut(request: request)
+                case "repairSignIn":
+                    await LuxStoreAnisetteRepair.repair()
+                    response = await status()
                 default:
                     response = ["ok": false, "error": "Acción desconocida: \(action)"]
                 }
@@ -62,6 +65,7 @@ final class LuxStoreEngine: NSObject {
     private static func signIn(request: [String: Any], prompt: @escaping LuxStorePrompt) async throws -> [String: Any] {
         let appleID = request["appleID"] as? String ?? ""
         let password = request["password"] as? String ?? ""
+        await LuxStoreAnisetteRepair.prepare()
         let handler = LuxStoreSignInHandler(appleID: appleID, password: password, prompt: prompt)
         let context = StandaloneOperationContext(
             steps: .signIn,

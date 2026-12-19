@@ -145,6 +145,14 @@ public actor AnisetteServersManager {
         }
     }
 
+    /// LuxStore: pone un servidor el primero de la lista (añadiéndolo si falta), visible y elegido.
+    public func preferServer(name: String, address: String) {
+        var items = loadLocalServers().filter { $0.address != address }
+        items.insert(AnisetteServerItem(name: name, address: address, isHidden: false), at: 0)
+        saveLocalServers(items)
+        UserDefaults.standard.menuAnisetteURL = address
+    }
+
     public func getActiveServerURLs() -> [String] {
         let servers = loadLocalServers()
         return servers.filter { !$0.isHidden }.map(\.address)

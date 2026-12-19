@@ -149,6 +149,26 @@ struct LuxStoreAccountView: View {
             }
             .disabled(engine.isBusy || appleID.isEmpty || password.isEmpty)
             .opacity(engine.isBusy || appleID.isEmpty || password.isEmpty ? 0.5 : 1)
+            Button {
+                engine.repairSignIn()
+            } label: {
+                VStack(spacing: 2) {
+                    Text("Reparar inicio de sesión")
+                        .font(.system(size: 15, weight: .semibold))
+                        .foregroundColor(LuxStoreTheme.silver)
+                    Text("Servidor fijo · configuración del servidor · adi.pb nuevo")
+                        .font(.system(size: 11, design: .monospaced))
+                        .foregroundColor(LuxStoreTheme.silverDim)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 11)
+                .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(LuxStoreTheme.cardBorder, lineWidth: 1))
+            }
+            .disabled(engine.isBusy)
+            Text("Úsalo si Apple da error al iniciar sesión. Conserva tu certificado, así que tus apps no se ven afectadas.")
+                .font(.system(size: 12))
+                .foregroundColor(LuxStoreTheme.silverDim)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .luxCard(padding: 18)
     }

@@ -169,6 +169,12 @@ final class LuxStoreEngineService: ObservableObject {
         send(["action": "signIn", "appleID": appleID, "password": password], busy: "Iniciando sesión…")
     }
 
+    /// Reparación del inicio de sesión (servidor fijo, configuración del servidor y adi.pb nuevo).
+    /// Cierra la sesión de Apple pero conserva el certificado.
+    func repairSignIn() {
+        send(["action": "repairSignIn"], busy: "Reparando el inicio de sesión…")
+    }
+
     func signOut() {
         send(["action": "signOut", "keepCertificate": true], busy: "Cerrando sesión…")
     }
