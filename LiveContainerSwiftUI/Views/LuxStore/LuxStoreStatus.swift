@@ -25,6 +25,8 @@ struct LuxStoreCheck: Identifiable {
     let icon: String
     let title: String
     let detail: String
+    /// Nombre técnico de lo que se comprueba, en pequeño, para quien sepa qué está tocando.
+    let technical: String
     let state: LuxStoreCheckState
 }
 
@@ -36,6 +38,7 @@ final class LuxStoreStatus: ObservableObject {
     @Published var expirationDate: Date? = nil
     @Published var hasVPNInterface = false
     @Published var hasPairingFile = false
+    @Published var pairingFileName: String? = nil
     @Published var emProxyEnabled = false
     @Published var vpnKind: LuxStoreVPNKind? = nil
     @Published var lastCheck: Date? = nil
@@ -113,7 +116,8 @@ final class LuxStoreStatus: ObservableObject {
         } else {
             signatureDetail = "No se encontró el perfil de firma"
         }
-        list.append(LuxStoreCheck(id: "firma", icon: "checkmark.seal.fill", title: "Firma", detail: signatureDetail, state: signatureState))
+        list.append(LuxStoreCheck(id: "firma", icon: "checkmark.seal.fill", title: "Firma", detail: signatureDetail,
+                                  technical: "embedded.mobileprovision · ExpirationDate", state: signatureState))
 
         let vpnDetail: String
         if hasVPNInterface {
@@ -121,16 +125,19 @@ final class LuxStoreStatus: ObservableObject {
         } else {
             vpnDetail = "Desconectada: solo hace falta al renovar o instalar"
         }
-        list.append(LuxStoreCheck(id: "vpn", icon: "lock.shield.fill", title: "VPN", detail: vpnDetail, state: hasVPNInterface ? .ok : .attention))
+        list.append(LuxStoreCheck(id: "vpn", icon: "lock.shield.fill", title: "VPN", detail: vpnDetail,
+                                  technical: "Interfaz utun con IPv4 · túnel 10.7.0.1", state: hasVPNInterface ? .ok : .attention))
 
         if vpnKind == .wireGuard {
             list.append(LuxStoreCheck(id: "emproxy", icon: "bolt.horizontal.circle.fill", title: "Servidor para WireGuard",
                                       detail: emProxyEnabled ? "Activado" : "Apagado: sin él falla el registro del dispositivo",
+                                      technical: "EMProxy · enableEMPforWireguard · 127.0.0.1:51820",
                                       state: emProxyEnabled ? .ok : .problem))
         }
 
         list.append(LuxStoreCheck(id: "emparejamiento", icon: "link.circle.fill", title: "Emparejamiento",
                                   detail: hasPairingFile ? "Archivo de este iPhone guardado" : "Importa el archivo de emparejamiento en SideStore",
+                                  technical: pairingFileName ?? "ALTPairingFile.mobiledevicepairing",
                                   state: hasPairingFile ? .ok : .problem))
         return list
     }
@@ -140,7 +147,8 @@ final class LuxStoreStatus: ObservableObject {
     func refresh() {
         expirationDate = LuxStoreStatus.readProvisionExpiration()
         hasVPNInterface = LuxStoreStatus.vpnInterfacePresent()
-        hasPairingFile = LuxStoreStatus.pairingFilePresent()
+        pairingFileName = LuxStoreStatus.pairingFile()
+        hasPairingFile = pairingFileName != nil
         emProxyEnabled = LuxStoreStatus.sideStoreDefaults()?.bool(forKey: LuxStoreStatus.emProxyKey) ?? false
         if let raw = UserDefaults.standard.string(forKey: LuxStoreStatus.vpnKindKey) {
             vpnKind = LuxStoreVPNKind(rawValue: raw)
@@ -225,12 +233,12 @@ final class LuxStoreStatus: ObservableObject {
     }
 
     /// La SideStore integrada guarda el archivo de emparejamiento en su carpeta Documents.
-    static func pairingFilePresent() -> Bool {
+    static func pairingFile() -> String? {
         let documents = LCPath.docPath.appendingPathComponent("SideStore/Documents")
         guard let items = try? FileManager.default.contentsOfDirectory(atPath: documents.path) else {
-            return false
+            return nil
         }
-        return items.contains { item in
+        return items.first { item in
             let lower = item.lowercased()
             return lower.hasSuffix(".mobiledevicepairing") || (lower.contains("pairing") && lower.hasSuffix(".plist"))
         }

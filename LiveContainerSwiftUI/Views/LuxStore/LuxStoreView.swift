@@ -238,6 +238,18 @@ struct LuxStoreView: View {
                     .font(.system(size: 13))
                     .foregroundColor(LuxStoreTheme.silverDim)
                     .fixedSize(horizontal: false, vertical: true)
+                Text(check.technical)
+                    .font(.system(size: 11, design: .monospaced))
+                    .foregroundColor(LuxStoreTheme.silverDim.opacity(0.7))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+            }
+            .contextMenu {
+                Button {
+                    UIPasteboard.general.string = check.technical
+                } label: {
+                    Label("Copiar dato técnico", systemImage: "doc.on.doc")
+                }
             }
             Spacer(minLength: 8)
             Image(systemName: check.state == .ok ? "checkmark.circle.fill" : (check.state == .problem ? "exclamationmark.circle.fill" : "circle.dashed"))

@@ -1,0 +1,99 @@
+name: LuxStore - Compilar núcleo (SideStore ee3cc16a)
+
+# Compila desde el código el núcleo de LuxStore (LuxStoreCore/ = SideStore ee3cc16a con minimuxer y SideSign)
+# y publica SideStore.ipa en la release "luxstore-core". Solo se lanza a mano.
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: luxstore-core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Compilar el núcleo
+    runs-on: macos-26
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: LuxStoreCore
+    env:
+      # misma versión que la SideStore buena, para que se comporte igual
+      MARKETING_VERSION: 0.7.0-20261017.511+ee3cc16a
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Herramientas
+        run: brew install ldid xcbeautify
+
+      - name: Xcode
+        uses: maxim-lobanov/setup-xcode@v1.6.0
+        with:
+          xcode-version: "26.4"
+
+      - name: Caché de compilación
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/Library/Developer/Xcode/DerivedData
+            ~/Library/Caches/org.swift.swiftpm
+          key: luxstore-core-${{ hashFiles('LuxStoreCore/AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'LuxStoreCore/Dependencies/minimuxer/Package.resolved') }}
+          restore-keys: luxstore-core-
+
+      - name: Binarios de los paquetes
+        run: |
+          ARTIFACTS_DIR="$HOME/Library/Caches/org.swift.swiftpm/artifacts"
+          mkdir -p "$ARTIFACTS_DIR"
+          OPENSSL_FILE="$ARTIFACTS_DIR/https___github_com_krzyzanowskim_OpenSSL_releases_download_3_6_2000_OpenSSL_xcframework_zip"
+          if [ ! -f "$OPENSSL_FILE" ]; then
+            curl -fsSL "https://github.com/krzyzanowskim/OpenSSL/releases/download/3.6.2000/OpenSSL.xcframework.zip" -o "$OPENSSL_FILE"
+          fi
+          UNICORN_FILE="$ARTIFACTS_DIR/https___github_com_mahee96_unicorn_releases_download_2_1_4_multiarch_Unicorn_xcframework_zip"
+          if [ ! -f "$UNICORN_FILE" ]; then
+            curl -fsSL "https://github.com/mahee96/unicorn/releases/download/2.1.4-multiarch/Unicorn.xcframework.zip" -o "$UNICORN_FILE"
+          fi
+
+      - name: Compilar
+        run: |
+          mkdir -p build/logs
+          # igual que el script oficial de SideStore: sin iconos alternativos (menos peso)
+          rm -rf AltStore/Resources/Icons.xcassets/Modern/*
+          set -o pipefail
+          NSUnbufferedIO=YES make -B build 2>&1 | tee build/logs/build.log | xcbeautify --renderer github-actions
+          make fakesign 2>&1 | tee -a build/logs/build.log
+          make ipa 2>&1 | tee -a build/logs/build.log
+          ls -la SideStore.ipa
+
+      - name: Registro de compilación
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luxstore-core-log
+          path: LuxStoreCore/build/logs/build.log
+          if-no-files-found: ignore
+
+      - name: Subir SideStore.ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: SideStore-luxstore-core
+          path: LuxStoreCore/SideStore.ipa
+
+      - name: Publicar en la release luxstore-core
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          NOTES: |
+            Núcleo de LuxStore compilado desde LuxStoreCore/ (SideStore ee3cc16a).
+            Commit: ${{ github.sha }}
+            Build: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if gh release view luxstore-core --repo "$REPO" >/dev/null 2>&1; then
+            gh release edit luxstore-core --repo "$REPO" --prerelease --notes "$NOTES"
+          else
+            gh release create luxstore-core --repo "$REPO" --prerelease --title luxstore-core --notes "$NOTES" --target "${{ github.sha }}"
+          fi
+          gh release upload luxstore-core SideStore.ipa --repo "$REPO" --clobber

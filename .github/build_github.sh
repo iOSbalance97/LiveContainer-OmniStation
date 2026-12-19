@@ -44,6 +44,10 @@ mv ./tmp/SideStoreSupport.framework Payload/LiveContainer.app/Frameworks
 # (dylibify, firma, intents y widget), sacada del LiveContainer+SideStore.ipa del 5-11-2026.
 # Solo si la variable del repo SIDESTORE_USE_NIGHTLY vale 1 se descarga la nightly de LiveContainer/SideStore.
 SIDESTORE_PINNED_ZIP=./.github/sidestore/SideStore-ee3cc16a-LiveContainer.zip
+if [ "$SIDESTORE_FROM_CORE" = "1" ]; then
+    SIDESTORE_USE_NIGHTLY=1
+    SIDESTORE_IPA_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/luxstore-core/SideStore.ipa"
+fi
 if [ "$SIDESTORE_USE_NIGHTLY" != "1" ]; then
     echo "SideStore: usando la copia fija ee3cc16a"
     (cd ./.github/sidestore && shasum -a 256 -c SideStore-ee3cc16a-LiveContainer.zip.sha256) || { echo "SideStore: la copia fija está dañada (SHA-256 distinto)"; exit 1; }
@@ -52,11 +56,12 @@ if [ "$SIDESTORE_USE_NIGHTLY" != "1" ]; then
     [ -f ./Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/LiveWidgetExtension ] || { echo "SideStore: falta el widget en la copia fija"; exit 1; }
     cp ./.github/sidelc/LCAppInfo.plist ./Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/
 else
-echo "SideStore: descargando la nightly de LiveContainer/SideStore (SIDESTORE_USE_NIGHTLY=1)"
+SIDESTORE_IPA_URL="${SIDESTORE_IPA_URL:-https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa}"
+echo "SideStore: descargando $SIDESTORE_IPA_URL"
 
 # download SideStore
 cd tmp
-wget https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa
+wget "$SIDESTORE_IPA_URL" -O SideStore.ipa
 unzip SideStore.ipa
 cd ..
 
