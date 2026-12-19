@@ -28,7 +28,7 @@ struct LuxStoreAppsHeader: View {
             LuxStoreActivityBanner()
             if !data.activeApps.isEmpty || !data.inactiveApps.isEmpty {
                 HStack {
-                    sectionTitle("Apps de SideStore", count: data.activeApps.count)
+                    sectionTitle("Apps del iPhone", count: data.activeApps.count)
                     if engine.isAvailable {
                         Button {
                             showImporter = true
@@ -61,13 +61,13 @@ struct LuxStoreAppsHeader: View {
                         .fill(Color(.secondarySystemGroupedBackground))
                 )
                 if let lastUpdated = data.lastUpdated {
-                    Text("Datos de SideStore: \(LuxStoreAppsHeader.relative(lastUpdated))")
+                    Text("Actualizado \(LuxStoreAppsHeader.relative(lastUpdated))")
                         .font(.system(size: 12))
                         .foregroundColor(.secondary)
                         .padding(.horizontal, 4)
                 }
             }
-            sectionTitle("Apps de LiveContainer", count: nil)
+            sectionTitle("Apps dentro de LuxStore", count: nil)
                 .padding(.top, 6)
         }
         .padding(.horizontal)

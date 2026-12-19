@@ -158,7 +158,7 @@ final class LuxStoreStatus: ObservableObject {
         }
 
         list.append(LuxStoreCheck(id: "emparejamiento", icon: "link.circle.fill", title: "Emparejamiento",
-                                  detail: hasPairingFile ? "Archivo de este iPhone guardado" : "Importa el archivo de emparejamiento en SideStore",
+                                  detail: hasPairingFile ? "Archivo de este iPhone guardado" : "Importa el archivo de emparejamiento (Ajustes avanzados del motor)",
                                   technical: pairingFileName ?? "ALTPairingFile.mobiledevicepairing",
                                   state: hasPairingFile ? .ok : .problem))
         return list

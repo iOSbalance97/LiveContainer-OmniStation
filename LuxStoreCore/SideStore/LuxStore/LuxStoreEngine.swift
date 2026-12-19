@@ -67,6 +67,12 @@ final class LuxStoreEngine: NSObject {
                     response = await LuxStoreCertificatesEngine.appIDs()
                 case "deleteAppID":
                     response = await LuxStoreCertificatesEngine.deleteAppID(request["identifier"] as? String ?? "")
+                case "anisette":
+                    response = await LuxStoreSettingsEngine.anisette()
+                case "setAnisette":
+                    response = await LuxStoreSettingsEngine.setAnisette(request)
+                case "syncAnisette":
+                    response = await LuxStoreSettingsEngine.syncServers()
                 case "repairSignIn":
                     await LuxStoreAnisetteRepair.repair()
                     response = await status()

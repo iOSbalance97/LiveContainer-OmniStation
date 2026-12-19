@@ -95,7 +95,7 @@ struct LCSettingsView: View {
                         Button {
                             LCUtils.openSideStore()
                         } label: {
-                            Label("Ajustes avanzados de SideStore", systemImage: "gearshape.2")
+                            Label("Ajustes avanzados del motor", systemImage: "gearshape.2")
                         }
                     } header: {
                         Text("LuxStore")

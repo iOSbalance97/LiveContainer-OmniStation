@@ -34,7 +34,7 @@ struct LuxStoreSideStoreSourcesSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline) {
-                LuxStoreSourcesHeader(title: "SideStore", subtitle: "Instalan las apps firmadas directamente en el iPhone")
+                LuxStoreSourcesHeader(title: "Fuentes para el iPhone", subtitle: "Sus apps se firman y se instalan en la pantalla de inicio")
                 if engine.isAvailable {
                     Button {
                         newURL = ""
@@ -128,7 +128,7 @@ struct LuxStoreSideStoreSourcesSection: View {
                     Text(source.name)
                         .font(.system(size: 16, weight: .semibold))
                         .lineLimit(1)
-                    Text("SideStore")
+                    Text("iPhone")
                         .font(.system(size: 10, weight: .bold))
                         .foregroundColor(LuxStoreTheme.blue)
                         .padding(.horizontal, 6)

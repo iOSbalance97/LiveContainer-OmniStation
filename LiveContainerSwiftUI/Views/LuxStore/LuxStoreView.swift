@@ -56,6 +56,7 @@ struct LuxStoreView: View {
                     actions
                     accountLink
                     certificatesLink
+                    anisetteLink
                     vpnChooser
                     checksCard
                     footer
@@ -168,6 +169,32 @@ struct LuxStoreView: View {
                 .foregroundColor(LuxStoreTheme.silverDim)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private var anisetteLink: some View {
+        NavigationLink {
+            LuxStoreAnisetteView()
+        } label: {
+            HStack(spacing: 14) {
+                Image(systemName: "server.rack")
+                    .font(.system(size: 22))
+                    .foregroundColor(LuxStoreTheme.silver)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Servidor de inicio de sesión")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundColor(.white)
+                    Text("Anisette · reparar si Apple da error")
+                        .font(.system(size: 13))
+                        .foregroundColor(LuxStoreTheme.silverDim)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(LuxStoreTheme.silverDim)
+            }
+            .luxCard()
+        }
+        .buttonStyle(.plain)
     }
 
     // Certificados y App IDs (funciona también sin sesión, con lo guardado en el iPhone)
@@ -378,10 +405,18 @@ struct LuxStoreView: View {
     }
 
     private var footer: some View {
-        Text("LuxStore · basado en LiveContainer y SideStore")
-            .font(.system(size: 12))
-            .foregroundColor(LuxStoreTheme.silverDim.opacity(0.8))
+        NavigationLink {
+            LuxStoreAboutView()
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "info.circle")
+                Text("Acerca de y licencias")
+            }
+            .font(.system(size: 13, weight: .semibold))
+            .foregroundColor(LuxStoreTheme.silverDim)
             .padding(.top, 4)
+        }
+        .buttonStyle(.plain)
     }
 }
 

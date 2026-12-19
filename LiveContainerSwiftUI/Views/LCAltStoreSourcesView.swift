@@ -512,7 +512,7 @@ struct LCSourcesView: View {
                     ScrollView {
                         LazyVStack(spacing: 16) {
                             if !luxData.sources.isEmpty {
-                                LuxStoreSourcesHeader(title: "LiveContainer", subtitle: "Instalan las apps dentro de LiveContainer")
+                                LuxStoreSourcesHeader(title: "Fuentes para LuxStore", subtitle: "Sus apps se instalan dentro de LuxStore")
                                     .padding(.horizontal)
                             }
                             ForEach(viewModel.sources, id: \.id) { item in
